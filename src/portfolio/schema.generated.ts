@@ -534,6 +534,10 @@ export type RichTextSegment =
          * Optional id of a Work project. The brand becomes a link that scrolls to that project.
          */
         project?: string;
+        /**
+         * Optional address outside the site, such as an employer's page. The brand becomes a link that opens it in a new tab. Use project or href, not both.
+         */
+        href?: string;
       };
     };
 /**

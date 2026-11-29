@@ -76,7 +76,7 @@ export function pondNav(context: TemplateContext): NavItem[] {
   return items;
 }
 
-/** The profile's rich text as intro parts; a brand that names a published project links to it. */
+/** The profile's rich text as intro parts; a brand links to the published project it names, or to its href. */
 function partsOf(context: TemplateContext, segments: TemplateContext["introduction"]["summary"]): Part[] {
   const projects = enabledProjects(context);
   const projectsHref = pagePaths(context).projects;
@@ -84,7 +84,7 @@ function partsOf(context: TemplateContext, segments: TemplateContext["introducti
     .map((segment): Part => {
       if ("text" in segment) return segment.text;
       const project = segment.brand.project && projects.find((item) => item.id === segment.brand.project);
-      return { text: segment.brand.name, href: project ? `${projectsHref}#${project.id}` : null };
+      return { text: segment.brand.name, href: project ? `${projectsHref}#${project.id}` : (segment.brand.href ?? null) };
     })
     .filter((part) => (typeof part === "string" ? part.length > 0 : part.text.length > 0));
 }

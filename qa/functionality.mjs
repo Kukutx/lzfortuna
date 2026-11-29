@@ -239,6 +239,8 @@ async function runHomeCore() {
     });
 
     // A brand with a project is a link that brings that Work card into view.
+    // A brand with its own href (an employer, say) opens that page instead and
+    // is not counted here.
     const linkedBrands = [
       ...(portfolio.hero.roleLine ?? []),
       ...(portfolio.hero.summary ?? []),
@@ -248,7 +250,7 @@ async function runHomeCore() {
         enabledProjects.some((project) => project.id === segment.brand.project),
     );
     await test("hero brands scroll to their project", async () => {
-      const links = page.locator("a.hero-brand-inline");
+      const links = page.locator('a.hero-brand-inline[href^="#"]');
       assert(
         (await links.count()) === linkedBrands.length,
         `expected ${linkedBrands.length} linked brands, found ${await links.count()}`,
