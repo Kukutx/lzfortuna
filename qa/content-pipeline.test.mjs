@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { qaTempRoot } from "./temp-directory.mjs";
 import path from "node:path";
+import { createRequire } from "node:module";
 import test from "node:test";
 import { createHash } from "node:crypto";
 import {
@@ -377,6 +378,20 @@ test("the site origin and contact email are canonical before they are published"
   };
   delete config.site.contact;
   assert.equal(outcome(config), outcome(structuredClone(personal)));
+});
+
+test("a hero brand links to a project or to an https page, not both", () => {
+  const validate = createRequire(import.meta.url)("../src/portfolio/portfolio-validator.cjs");
+  const withBrand = (brand) => {
+    const config = structuredClone(demo);
+    config.hero.roleLine = [{ text: "Developer at " }, { brand: { name: "Company", icon: "/media/icon.png", ...brand } }];
+    return validate(config);
+  };
+  assert.equal(withBrand({}), true);
+  assert.equal(withBrand({ href: "https://www.linkedin.com/company/example/" }), true);
+  assert.equal(withBrand({ href: "http://example.com/" }), false);
+  assert.equal(withBrand({ href: "/blogs" }), false);
+  assert.equal(withBrand({ href: "https://example.com/", project: "example" }), false);
 });
 
 test("a hero brand links only to an enabled project", () => {

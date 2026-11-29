@@ -195,6 +195,18 @@ function RichText({
         {segment.brand.name}
       </>
     );
+    if (segment.brand.href)
+      return (
+        <a
+          className="hero-brand-inline"
+          key={key}
+          href={segment.brand.href}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {content}
+        </a>
+      );
     const anchor = projectAnchor(segment.brand.project);
     return anchor ? (
       <a

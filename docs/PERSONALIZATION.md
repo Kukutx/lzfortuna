@@ -44,7 +44,8 @@ Development and production builds invoke this pipeline automatically. `npm run d
 - `features`: weather, about, work, photography, resume and demoRoutes switches.
 - `hero`: greetings, portraits, and rich-text role/summary segments. A brand
   segment with `project` set to a Work project id scrolls to that project when
-  clicked.
+  clicked; with `href` (an `https://` address, such as an employer's page) it
+  opens that page in a new tab. A brand takes one of the two, not both.
 - `about`: story paragraphs, gallery images and timeline items. Set
   `current: true` on at most one timeline item; the year is display content.
 - `interlude`: transition headings, descriptions and mountain artwork. Used by
