@@ -6,6 +6,38 @@ migration ([docs/UPGRADING.md](docs/UPGRADING.md)); a minor version adds
 features; a patch fixes behaviour. Every release is a tag on `main` with the
 same notes as a GitHub release.
 
+## 1.4.1 — 2026-11-29
+
+- QA: the hero brand check counts only the brands that link to a Work card.
+  A brand with its own `href` (added in 1.4.0) is a link too, so a profile
+  with one failed the check although the page was right.
+
+## 1.4.0 — 2026-11-29
+
+- Stack, Pond and Ticket Club are the author's templates again, exactly as
+  they were in 1.2.0. The 1.3.0 rebuilds replaced them with designs nobody
+  asked for (a pile of paper, a garden pond, a box office) and are removed.
+- Refract Light and Dark have their aircraft-carrier 404 page back, as the
+  author asked; 1.3.0 had removed it.
+- Pond no longer draws an ink drop of its own: the ink drop is the launcher
+  plugin, the same on every page. The template's copy duplicated it.
+- Ticket Club's letter has its second page back: the golden ticket and its
+  hole punch, as in the author's original, left out when the template was
+  first brought in.
+- Stack has the original's song card and signature back: a track as a card in
+  the personal section (`song`) and the author's signature written stroke by
+  stroke above the closing note (`signature`).
+- Pond's navigation links are 24px-high targets for a finger without moving.
+- Ticket Club's hole punch: the returned invitation can be punched from the
+  keyboard too (a "Punch a hole in the invitation" button that shows when it
+  has focus); `onPhase("ticket")` is called once per registration, not twice;
+  and a new `image` starts the punch over as a whole instead of leaving the
+  "You're going" button on a fresh invitation.
+- A hero brand can link outside the site: `href` (an `https://` address,
+  such as an employer's page) opens it in a new tab, in Classic, Pond and
+  Stack. A brand takes `project` or `href`, not both.
+- Cloudflare: `@opennextjs/cloudflare` 1.20.18 and the matching `wrangler`.
+
 ## 1.3.2 — 2026-11-20
 
 - Cloudflare: optimised images (`/_next/image`) are cached as Next caches
