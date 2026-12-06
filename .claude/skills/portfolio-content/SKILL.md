@@ -72,6 +72,3 @@ For author content only; shared code, schema, QA or docs follow
   range or a store link may state what is true today; intro and story prose
   prefers wording that does not depend on today. Leave the author's existing
   status text as it is unless they ask.
-- The About story's `strong` segments are its TL;DR: each one a full sentence
-  that ends with a period and reads on its own, together a short summary. Keep
-  colons, "so" and other links to the muted text out of them.

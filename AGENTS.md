@@ -14,8 +14,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Never use `git checkout`, `git restore`, file copy, or scripted replacement on author-owned profile/assets merely to run Demo or QA checks.
 - Use the existing sandboxed profile QA (`npm run qa:profiles`, `npm run qa:visual-fixtures`) for alternate-profile verification.
 - Reusable app/schema/scripts/QA/docs changes must flow through `develop` -> `main` before `personal` is updated. `npm run qa:boundary` verifies that the personal tree differs from `main` only in profile-owned paths.
-- Keep FolioWeave inside exactly one top-level project directory. Never create sibling `FolioWeave-*`, `.folioweave-*`, CI-artifact, verification, cleanup, or Git-worktree directories outside the repository.
-- Temporary QA state must stay under ignored project-local paths such as `.generated/` or `qa/screens/` and must be removed by the task that creates it after successful verification.
 - `public/portfolio/` is generated, ignored publication output, not an authoring/source boundary.
 - `npm run content:build` enforces the branch/profile publication boundary. Do not bypass that guard to make a check pass.
 - `personal` is the protected production branch. Change it through a pull request and merge only when `validate` and `visual-regression` pass; never push around a failing check.
