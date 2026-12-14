@@ -3,3 +3,9 @@ html,
 body {
   margin: 0;
 }
+
+/* Chinese mixed with Latin letters or digits gets the customary narrow space
+   between them, so a name or a number can sit next to the text without one. */
+:lang(zh) {
+  text-autospace: normal;
+}

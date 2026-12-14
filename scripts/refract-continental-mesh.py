@@ -69,14 +69,14 @@ for name, pivot, mask in definitions:
         fragments.append(make_fragment(geometry, [round(v,4) for v in seed]))
     result.append(dict(id=name, pivot=pivot, mask=mask, fragments=fragments))
 
-output = ROOT / 'src/components/refract/lib/continent-mesh.json'
+output = ROOT / 'src/templates/_refract/lib/continent-mesh.json'
 output.write_text(json.dumps(result, separators=(',',':')) + '\n', encoding='utf8')
 credit = dict(
     title='Geographic mirror fragments',
     source='https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_land.geojson',
     license='Public domain', licenseUrl='https://www.naturalearthdata.com/about/terms-of-use/',
     sourceSha256=hashlib.sha256(source).hexdigest(),
-    output='src/components/refract/lib/continent-mesh.json', outputSha256=hashlib.sha256(output.read_bytes()).hexdigest(),
+    output='src/templates/_refract/lib/continent-mesh.json', outputSha256=hashlib.sha256(output.read_bytes()).hexdigest(),
     method='Physical coastlines and geographic masks, deterministic irregular Voronoi fracture cells with 3-degree contour sampling. Shards retain geographic samples and return to the curved sphere; hidden hemispheres are clipped before projection.',
     generator='scripts/refract-continental-mesh.py',
 )

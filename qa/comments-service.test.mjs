@@ -9,7 +9,7 @@ import {
   validateExtensionOptions,
   extensionSources,
 } from "../src/core/extensions.mjs";
-import demo from "../governance/demo-portfolio.json" with { type: "json" };
+import demo from "../governance/demo-site.json" with { type: "json" };
 
 const source = {
   objectId: 1,

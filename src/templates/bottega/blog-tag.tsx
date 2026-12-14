@@ -1,4 +1,4 @@
-import type { TemplateModule } from "@/core/contracts";
+import type { TemplateModule } from "@/extension";
 import { BlogTagView } from "./writing";
 
 const BlogTag: TemplateModule["BlogTag"] = BlogTagView;

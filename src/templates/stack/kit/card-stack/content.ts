@@ -35,7 +35,15 @@ export type FramesCard = {
   rest?: CardRest;
 };
 
-export type ImageCard = { kind: "image"; src: string; label?: string; rest?: CardRest };
+/** A picture card; `srcSet` / `sizes` let the browser pick the file for the card's drawn size. */
+export type ImageCard = {
+  kind: "image";
+  src: string;
+  srcSet?: string;
+  sizes?: string;
+  label?: string;
+  rest?: CardRest;
+};
 
 export type StackCard = PaymentCard | FramesCard | ImageCard;
 

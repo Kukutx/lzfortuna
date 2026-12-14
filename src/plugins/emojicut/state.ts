@@ -26,7 +26,7 @@ export type Sticker = {
 };
 
 export type PageError =
-  | { kind: "noStickers" | "read" | "process" | "zip" }
+  | { kind: "noStickers" | "read" | "tooLarge" | "process" | "zip" }
   | { kind: "ai"; ai: AIErrorKind; model?: string };
 
 export type Phase =

@@ -1,12 +1,13 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { compile } from "json-schema-to-typescript";
 import { format } from "prettier";
+import { composeProfileSchema } from "../src/core/blocks.mjs";
 import {
   loadCatalog,
   validateExtensionOptions,
 } from "../src/core/extensions.mjs";
+import { isEntry } from "./entry.mjs";
 
 export function schemaDefaults(schema) {
   if (schema.type !== "object") return schema.default;
@@ -24,9 +25,25 @@ export function schemaDefaults(schema) {
   return { ...defaults, ...schema.default };
 }
 
+/** The profile schema editors read through "$schema": the core schema plus
+ * every content block. Validation composes it the same way from source. */
+export async function prepareProfileSchema(root, catalog = loadCatalog(root)) {
+  const core = JSON.parse(
+    await fs.readFile(path.join(root, "src/core/profile.schema.json"), "utf8"),
+  );
+  return {
+    target: "site.schema.json",
+    contents: await format(
+      JSON.stringify(composeProfileSchema(core, catalog.blocks)),
+      { parser: "json" },
+    ),
+  };
+}
+
 export async function preparePluginContracts(root) {
-  const outputs = [];
-  for (const manifest of loadCatalog(root).plugins.filter(
+  const catalog = loadCatalog(root);
+  const outputs = [await prepareProfileSchema(root, catalog)];
+  for (const manifest of catalog.plugins.filter(
     (item) => item.generateOptions,
   )) {
     const schema = manifest.optionsSchema;
@@ -99,14 +116,11 @@ export async function checkPluginContracts(root) {
   }
   if (stale.length)
     throw new Error(
-      `Plugin contracts are stale: ${stale.join(", ")}. Run npm run plugins:generate.`,
+      `Generated extension contracts are stale: ${stale.join(", ")}. Run npm run plugins:generate.`,
     );
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
-) {
+if (isEntry(import.meta)) {
   const root = path.resolve(import.meta.dirname, "..");
   if (process.argv.includes("--write")) {
     for (const { target, contents } of await preparePluginContracts(root)) {

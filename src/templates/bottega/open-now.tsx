@@ -1,26 +1,14 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMinute } from "@/hooks/use-minute";
 import styles from "./bottega.module.css";
-import { statusAt, type Entry, type StatusLabels } from "./status";
+import {
+  statusAt,
+  type Entry,
+  type StatusLabels,
+} from "@/lib/opening-hours/status";
 
-export type { StatusLabels } from "./status";
-
-// The clock as a store: one snapshot per minute, refreshed every minute and
-// whenever the page becomes visible again. The server has no snapshot, so
-// the static HTML never carries a status that could already be out of date.
-const minuteNow = () => Math.floor(Date.now() / 60000);
-function subscribe(update: () => void) {
-  const timer = window.setInterval(update, 60000);
-  const onVisible = () => {
-    if (document.visibilityState === "visible") update();
-  };
-  document.addEventListener("visibilitychange", onVisible);
-  return () => {
-    window.clearInterval(timer);
-    document.removeEventListener("visibilitychange", onVisible);
-  };
-}
+export type { StatusLabels } from "@/lib/opening-hours/status";
 
 /** "Open now · closes at 13:00": worked out in the visitor's browser against
  * the shop's own time zone, and shown only once the page is interactive. */
@@ -37,7 +25,7 @@ export function OpenNow({
   country?: string;
   labels: StatusLabels;
 }) {
-  const minute = useSyncExternalStore(subscribe, minuteNow, () => null);
+  const minute = useMinute();
   const status =
     minute === null
       ? null

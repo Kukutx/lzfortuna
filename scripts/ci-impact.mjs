@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import { pathToFileURL } from "node:url";
+import path from "node:path";
 import { demoBranches } from "./demo-targets.mjs";
+import { isEntry } from "./entry.mjs";
 
 const documentationOnlyFiles = new Set([
   "README.md",
@@ -27,15 +28,30 @@ export function isDocumentationOnlyPath(file) {
  * A change is `{ status, file }`; a bare path means a modification. Only added
  * or modified documentation takes the fast path: checks depend on some of
  * these files existing, and the far side of a rename is not documentation.
+ * A pull request into the personal branch never does: documentation is not
+ * profile-owned, so a documentation edit made only there breaks the boundary
+ * check that the full validation runs.
  */
-export function requiresFullValidation(changes, eventName = "pull_request") {
-  if (eventName !== "pull_request") return true;
+export function requiresFullValidation(
+  changes,
+  eventName = "pull_request",
+  { intoPersonal = false } = {},
+) {
+  if (eventName !== "pull_request" || intoPersonal) return true;
   if (changes.length === 0) return true;
   return changes.some((change) => {
     const { status, file } =
       typeof change === "string" ? { status: "M", file: change } : change;
     return !["A", "M"].includes(status) || !isDocumentationOnlyPath(file);
   });
+}
+
+/** The production branch, read without dependencies: this runs before
+ * `npm ci`. */
+export function personalBranch(root = path.resolve(import.meta.dirname, "..")) {
+  return JSON.parse(
+    fs.readFileSync(path.join(root, "governance/branch-policy.json"), "utf8"),
+  ).personalBranch;
 }
 
 /** Renames are reported as a deletion plus an addition so neither side hides. */
@@ -125,7 +141,9 @@ function main() {
   const eventName = process.env.GITHUB_EVENT_NAME || "local";
   const baseRef = process.env.GITHUB_BASE_REF || "";
   const changes = eventName === "pull_request" ? changedFiles(baseRef) : [];
-  const full = requiresFullValidation(changes, eventName);
+  const full = requiresFullValidation(changes, eventName, {
+    intoPersonal: baseRef === personalBranch(),
+  });
 
   if (process.env.GITHUB_OUTPUT) {
     fs.appendFileSync(process.env.GITHUB_OUTPUT, `full=${full}\n`);
@@ -137,9 +155,6 @@ function main() {
   console.log(`Full validation: ${full}`);
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
+if (isEntry(import.meta)) {
   main();
 }

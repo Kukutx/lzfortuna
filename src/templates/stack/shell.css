@@ -1,15 +1,87 @@
-/* The page sits on white edge to edge, also past the ends of the scroll; plugins read these tokens. */
+/* Stack's palette, declared once: each colour as light-dark(light, dark). The scheme in force picks
+   one, so the page, the canvas past the ends of the scroll, the plugins' tokens and the browser's own
+   controls and scrollbars all follow the template's `appearance` option (see layout.tsx):
+   light, dark, or the visitor's system setting (auto), in CSS alone, so nothing flashes before
+   hydration. Lightning CSS compiles light-dark() for browsers that predate it, into variables that
+   resolve where they are declared: hence the tokens are declared on the root (the canvas, plugins
+   outside the shell) and again on the shell, whose own scheme then holds without :has(). */
+:root[data-template="stack"],
+[data-stack-appearance] {
+  /* the page */
+  --st-bg: light-dark(#ffffff, #111111);
+  /* names, highlighted words, titles */
+  --st-ink: light-dark(#1a1a1a, #ededed);
+  /* running text: grey prose with the ink for emphasis (5.3:1 / 6.6:1) */
+  --st-text: light-dark(#6b6b6b, #999999);
+  /* mono labels, dates and small print, also on a hovered row (4.6:1 / 5:1) */
+  --st-muted: light-dark(#717171, #8a8a8a);
+  /* chat bubbles, cards, a hovered row, code */
+  --st-surface: light-dark(#f8f8f8, #1a1a1a);
+  /* fields, the track, an icon's initial, a card waiting for its picture */
+  --st-surface-2: light-dark(#f2f2f2, #222222);
+  /* buttons and tips standing on a surface */
+  --st-raised: light-dark(#ffffff, #2a2a2a);
+  --st-line: light-dark(#ececec, #2a2a2a);
+  /* a hairline that keeps a picture's edge on the page */
+  --st-edge: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.08));
+  --st-shadow: light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.45));
+  /* the prints' photo paper, a little dimmed at night */
+  --st-paper: light-dark(#ffffff, #e6e6e6);
+  /* the visitor's side of the conversation: white on blue (4.7:1) */
+  --st-bubble: #0a76cc;
+  --st-on-bubble: #ffffff;
+  /* focus rings (4.7:1 / 7.5:1 against the page) */
+  --st-focus: light-dark(#0a76cc, #4aa8f7);
+  --st-success: light-dark(#2a9d4b, #3fb950);
+  /* a field the visitor left invalid (4.9:1 / 6.3:1 against the field) */
+  --st-danger: light-dark(#c4321f, #ff7b6b);
+  /* the shuffle stack's grey surface and frosted cards */
+  --st-stack-bg: light-dark(#e4e4e4, #1d1d1d);
+  --st-stack-glass: light-dark(
+    rgba(255, 255, 255, 0.7),
+    rgba(52, 52, 52, 0.72)
+  );
+  --st-stack-veil: light-dark(
+    rgba(255, 255, 255, 0.1),
+    rgba(255, 255, 255, 0.03)
+  );
+  --st-stack-halo: light-dark(
+    rgba(255, 255, 255, 0.6),
+    rgba(255, 255, 255, 0.05)
+  );
+
+  /* the tokens plugins read */
+  --fw-surface: var(--st-bg);
+  --fw-text: var(--st-ink);
+  --fw-border: var(--st-line);
+  --fw-accent: var(--st-focus);
+  --fw-on-accent: var(--st-bg);
+  --fw-radius: 10px;
+  --fw-plugin-layer: 18000;
+}
+
+:root[data-template="stack"] {
+  color-scheme: light;
+}
+
+/* The scheme: on the shell itself, and on the root (for the canvas and the scrollbar) where :has()
+   is supported. Separate rules, so a browser without :has() still applies the shell's. */
+[data-stack-appearance="dark"] {
+  color-scheme: dark;
+}
+[data-stack-appearance="auto"] {
+  color-scheme: light dark;
+}
+:root[data-template="stack"]:has([data-stack-appearance="dark"]) {
+  color-scheme: dark;
+}
+:root[data-template="stack"]:has([data-stack-appearance="auto"]) {
+  color-scheme: light dark;
+}
+
+/* The page sits on its colour edge to edge, also past the ends of the scroll. */
 :root[data-template="stack"],
 :root[data-template="stack"] body {
   margin: 0;
-  background: #fff;
-}
-:root[data-template="stack"] {
-  --fw-surface: #ffffff;
-  --fw-text: #1a1a1a;
-  --fw-border: rgba(0, 0, 0, 0.08);
-  --fw-accent: #1a9cf0;
-  --fw-on-accent: #ffffff;
-  --fw-radius: 10px;
-  --fw-plugin-layer: 18000;
+  background: var(--st-bg);
 }

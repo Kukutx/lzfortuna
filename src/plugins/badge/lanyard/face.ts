@@ -19,7 +19,7 @@ export type CardFace = {
   description?: string;
 };
 
-export const THEMES = {
+const THEMES = {
   light: {
     card: "#ffffff",
     panel: "#f1f1f3",

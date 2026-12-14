@@ -1,0 +1,82 @@
+/* Document-level settings for Locanda only; everything else lives in
+   locanda.module.css. Plugin roots sit outside the template's shell and read
+   the --fw-* tokens from here, per palette. */
+
+/* Fallbacks sized like Hanken Grotesk and Newsreader, so text keeps its
+   place while the fonts load (see fonts.ts): next/font's overrides for these
+   files against Arial, with Arial's metric twins as sources. */
+@font-face {
+  font-family: "Locanda Sans Fallback";
+  src:
+    local("Arial"), local("ArialMT"), local("Liberation Sans"),
+    local("LiberationSans"), local("Arimo"), local("Helvetica");
+  ascent-override: 98.46%;
+  descent-override: 29.83%;
+  line-gap-override: 0%;
+  size-adjust: 101.56%;
+}
+@font-face {
+  font-family: "Locanda Serif Fallback";
+  src:
+    local("Arial"), local("ArialMT"), local("Liberation Sans"),
+    local("LiberationSans"), local("Arimo"), local("Helvetica");
+  ascent-override: 76.71%;
+  descent-override: 27.66%;
+  line-gap-override: 0%;
+  size-adjust: 95.82%;
+}
+
+/* --fw-font and --fw-heading-font are set by the layout (PluginFont).
+   Plugin sections line up with the template's container (72rem less the
+   gutters). */
+html[data-template="locanda"] {
+  --fw-heading-weight: 450;
+  --fw-content-width: 67rem;
+  --fw-content-gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --fw-surface: #fbf9f3;
+  --fw-text: #24221d;
+  --fw-border: rgb(36 34 29 / 0.14);
+  --fw-accent: #4f5d2f;
+  --fw-on-accent: #fbfaf3;
+  --fw-radius: 6px;
+  background: #f5f1e8;
+  color-scheme: light;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+html[data-template="locanda"]:has([data-locanda-palette="clay"]) {
+  --fw-surface: #fbf7f1;
+  --fw-text: #2a201b;
+  --fw-border: rgb(42 32 27 / 0.14);
+  --fw-accent: #9c4426;
+  --fw-on-accent: #fff8f2;
+  background: #f4ece2;
+}
+html[data-template="locanda"]:has([data-locanda-palette="night"]) {
+  --fw-surface: #181d25;
+  --fw-text: #ebe5d9;
+  --fw-border: rgb(235 229 217 / 0.14);
+  --fw-accent: #d6b26a;
+  --fw-on-accent: #1b1609;
+  background: #11151b;
+  color-scheme: dark;
+}
+html[data-template="locanda"] body {
+  margin: 0;
+  overflow-x: hidden;
+}
+/* Floating plugins clear the phone booking bar (4rem plus the safe area). */
+@media (max-width: 47.99rem) {
+  html[data-template="locanda"]:has([data-locanda-bar]) {
+    --fw-floating-right: 16px;
+    --fw-floating-bottom-right: calc(4rem + 16px + env(safe-area-inset-bottom));
+    --fw-floating-bottom-center: calc(
+      4rem + 16px + env(safe-area-inset-bottom)
+    );
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-template="locanda"] {
+    scroll-behavior: auto;
+  }
+}

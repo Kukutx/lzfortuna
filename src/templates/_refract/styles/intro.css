@@ -1,0 +1,80 @@
+/* The opening has two clocks. The globe and the surface under it follow the
+   scene's own clock once its code has arrived (usePortfolioScene). The copy
+   and the controls open with these keyframes, which start with the first
+   paint, before hydration: the name, the tagline and the way into the page
+   never wait for the scene, and without JavaScript or with reduced motion
+   they are simply there. `useOpening` keeps data-opening only until the
+   keyframes have finished, so a later change of preference never replays
+   them. */
+:where(.refract-site) .portfolio-experience {
+  --intro-surface: #080808;
+}
+.refract-site[data-style="light"] .portfolio-experience {
+  --intro-surface: #fff;
+}
+:where(.refract-site) .portfolio-experience[data-intro="pending"] {
+  --scene-background: var(--intro-surface);
+}
+/* Letters and words are split in the server's HTML (HeroText). */
+:where(.refract-site) .intro-text .intro-word,
+:where(.refract-site) .intro-text .intro-char {
+  display: inline-block;
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  /* Reference sr(): .35em of travel over 1000ms outQuint, the letters of the
+     name first and the words of the tagline from 500ms. */
+  :where(.refract-site) [data-opening] .intro-text h1 .intro-char,
+  :where(.refract-site) [data-opening] .intro-prefix .intro-word {
+    animation: refract-intro-type 1s cubic-bezier(0.22, 1, 0.36, 1)
+      var(--delay, 0ms) backwards;
+  }
+  :where(.refract-site) [data-opening] .intro-prefix .intro-word {
+    animation-delay: calc(500ms + var(--delay, 0ms));
+  }
+  :where(.refract-site) [data-opening] .rotating-topics,
+  :where(.refract-site) [data-opening] .intro-position {
+    animation: refract-intro-fade 350ms cubic-bezier(0.22, 1, 0.36, 1) 500ms
+      backwards;
+  }
+  /* The header and the hero's links follow the copy, as they did on the
+     scene's clock (63% to 75% of its 3s, where the copy began at 46%). */
+  :where(.refract-site) [data-opening] .site-header,
+  :where(.refract-site) [data-opening] .intro-footer > .intro-links,
+  :where(.refract-site) [data-opening] .intro-footer > .featured-link {
+    animation: refract-intro-fade 360ms ease-in-out 510ms backwards;
+  }
+}
+@keyframes refract-intro-type {
+  from {
+    opacity: 0;
+    transform: translateX(0.35em);
+  }
+}
+@keyframes refract-intro-fade {
+  from {
+    opacity: 0;
+  }
+}
+:where(.refract-site) .loading-dots {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  grid-template-columns: repeat(3, 4px);
+  gap: 8px;
+  transform: translate(-50%, -50%);
+  color: var(--accent);
+  opacity: 0.35;
+}
+:where(.refract-site) .loading-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+:where(.refract-site) .loading-dots i:nth-child(2n) {
+  opacity: 0.45;
+}
+:where(.refract-site) .loading-dots i:nth-child(3n) {
+  opacity: 0.2;
+}

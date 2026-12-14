@@ -79,6 +79,7 @@ export type Copy = {
   errors: {
     noStickers: string;
     read: string;
+    tooLarge: string;
     process: string;
     zip: string;
     badKey: string;
@@ -182,6 +183,7 @@ const en: Copy = {
   errors: {
     noStickers: "No stickers found. Use a sheet with a white background.",
     read: "This file could not be read as an image.",
+    tooLarge: "This image is too large to cut here. Try a smaller one.",
     process: "Something went wrong while cutting. Try again.",
     zip: "The ZIP could not be made. Try again.",
     badKey: "This API key is not valid. Check it and save it again.",
@@ -281,6 +283,7 @@ const zh: Copy = {
   errors: {
     noStickers: "没有找到贴纸。请使用白色背景的大图。",
     read: "这个文件无法作为图片读取。",
+    tooLarge: "这张图片太大，无法在这里切图。请换一张小一些的。",
     process: "切图时出错，请重试。",
     zip: "ZIP 打包失败，请重试。",
     badKey: "API Key 无效，请检查后重新保存。",

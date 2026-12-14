@@ -3,18 +3,20 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  changedPathsSince,
   evaluateProfileBoundary,
   loadBranchPolicy,
-  profileOwnedFiles,
+  isProfileOwnedPath,
   sharedBaseCandidates,
 } from "./profile-boundary.mjs";
+import { PROFILE_FILE } from "../src/core/profile-files.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const policy = loadBranchPolicy(root);
-const portfolio = JSON.parse(
-  fs.readFileSync(path.join(root, policy.profileConfig), "utf8"),
+const profile = JSON.parse(
+  fs.readFileSync(path.join(root, PROFILE_FILE), "utf8"),
 );
-const boundary = evaluateProfileBoundary(root, portfolio);
+const boundary = evaluateProfileBoundary(root, profile);
 const { targetBranch: branch, core, personal } = boundary;
 const errors = [...boundary.errors];
 for (const file of policy.sharedExceptions) {
@@ -99,18 +101,14 @@ function relative(file) {
   return path.relative(root, file).replaceAll("\\", "/");
 }
 
-const profileOwned = profileOwnedFiles(policy);
-function isPersonalOnly(file) {
-  if (policy.sharedExceptions.includes(file)) return false;
-  if (profileOwned.includes(file)) return true;
-  return policy.personalOnlyPrefixes.some((prefix) => file.startsWith(prefix));
-}
+const isPersonalOnly = (file) => isProfileOwnedPath(policy, file);
 
 if (core) {
   const leaked = [
     ...walk(path.join(root, "content", "blogs")),
     ...walk(path.join(root, "content", "resume")),
     ...walk(path.join(root, "content", "assets", "portfolio")),
+    ...walk(path.join(root, "content", "translations")),
     ...walk(path.join(root, "qa", "baselines", "personal")),
   ]
     .map(relative)
@@ -123,24 +121,7 @@ if (core) {
 }
 
 const sharedBase = resolveDiffBase();
-let changedFiles = [];
-if (hasGitMetadata) {
-  const untracked = git("ls-files", "--others", "--exclude-standard")
-    .split(/\r?\n/)
-    .filter(Boolean);
-  if (sharedBase) {
-    const tracked = git("diff", "--name-only", sharedBase, "--")
-      .split(/\r?\n/)
-      .filter(Boolean);
-    changedFiles = [...new Set([...tracked, ...untracked])].sort();
-  } else {
-    const workingTree = git("status", "--short")
-      .split(/\r?\n/)
-      .filter(Boolean)
-      .map((line) => line.slice(3));
-    changedFiles = [...new Set([...workingTree, ...untracked])].sort();
-  }
-}
+const changedFiles = hasGitMetadata ? changedPathsSince(git, sharedBase) : [];
 
 const sharedChanges = changedFiles.filter((file) => !isPersonalOnly(file));
 const profileChanges = changedFiles.filter((file) => isPersonalOnly(file));

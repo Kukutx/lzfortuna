@@ -1,4 +1,4 @@
-import type { PortfolioConfig } from "@/portfolio/schema";
+import type { SiteProfile } from "@/site/schema";
 
 export type AbsoluteHttpUrl = `http://${string}` | `https://${string}`;
 export type InternalPath = `/${string}`;
@@ -8,7 +8,7 @@ export type HexColor = `#${string}`;
 export type LocaleCode = `${string}-${string}`;
 export type TimeZoneId = `${string}/${string}`;
 export type TwitterHandle = `@${string}`;
-export type SocialIconName = PortfolioConfig["site"]["socialLinks"][number]["icon"];
+export type SocialIconName = SiteProfile["site"]["socialLinks"][number]["icon"];
 
 export type AppStoreLinks =
   | AbsoluteHttpUrl

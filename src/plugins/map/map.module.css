@@ -1,0 +1,214 @@
+/* Places and their map, above the template's footer. Colours and the font
+   come from the template's --fw-* tokens. */
+.section {
+  --mp-text: var(--fw-text, #18212b);
+  --mp-surface: var(--fw-surface, #ffffff);
+  --mp-border: var(
+    --fw-border,
+    color-mix(in srgb, var(--mp-text) 14%, var(--mp-surface))
+  );
+  --mp-radius: var(--fw-radius, 16px);
+  padding: clamp(48px, 8vw, 96px)
+    var(--fw-content-gutter, max(20px, env(safe-area-inset-left)));
+  border-top: 1px solid var(--mp-border);
+  background: var(--mp-surface);
+  color: var(--mp-text);
+  font-family: var(--fw-font, system-ui, sans-serif);
+}
+.section *,
+.section *::before,
+.section *::after {
+  box-sizing: border-box;
+}
+.inner {
+  max-width: var(--fw-content-width, 1080px);
+  margin: 0 auto;
+}
+.header {
+  margin-bottom: clamp(20px, 3vw, 32px);
+}
+.title {
+  margin: 0;
+  font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+  line-height: 1.1;
+  font-family: var(--fw-heading-font, inherit);
+  font-weight: var(--fw-heading-weight, 650);
+  letter-spacing: -0.02em;
+}
+.intro {
+  margin: 10px 0 0;
+  max-width: 60ch;
+  font-size: 1.0625rem;
+  color: color-mix(in srgb, currentColor 72%, transparent);
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: clamp(20px, 4vw, 48px);
+  align-items: start;
+}
+.places {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.place {
+  padding: 18px 20px;
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius);
+}
+.place[data-current] {
+  border-color: var(--mp-text);
+}
+.placeName {
+  display: block;
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 650;
+  text-align: left;
+}
+button.placeName {
+  cursor: pointer;
+}
+button.placeName:focus-visible,
+.load:focus-visible,
+.directions a:focus-visible {
+  outline: 2px solid var(--mp-text);
+  outline-offset: 2px;
+}
+.address,
+.note,
+.hours,
+.directions {
+  margin: 6px 0 0;
+  line-height: 1.5;
+}
+.note {
+  color: color-mix(in srgb, currentColor 70%, transparent);
+}
+.hours {
+  white-space: pre-line;
+}
+.label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, currentColor 60%, transparent);
+}
+.directions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.directions .label {
+  flex-basis: 100%;
+}
+.directions a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.frame {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--mp-border);
+  border-radius: var(--mp-radius);
+  background: color-mix(in srgb, var(--mp-text) 4%, var(--mp-surface));
+}
+.map {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+/* A drawn street grid, so the frame reads as a map before one loads. */
+.placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0 47%,
+      color-mix(in srgb, var(--mp-text) 7%, transparent) 47% 53%,
+      transparent 53%
+    ),
+    linear-gradient(
+      0deg,
+      transparent 0 47%,
+      color-mix(in srgb, var(--mp-text) 7%, transparent) 47% 53%,
+      transparent 53%
+    ),
+    linear-gradient(
+      28deg,
+      transparent 0 49%,
+      color-mix(in srgb, var(--mp-text) 9%, transparent) 49% 51%,
+      transparent 51%
+    );
+  background-size:
+    120px 120px,
+    120px 120px,
+    100% 100%;
+}
+.pin {
+  width: 40px;
+  height: 40px;
+}
+.placeholderName {
+  margin: 0;
+  font-weight: 650;
+}
+.load {
+  min-height: 46px;
+  padding: 10px 20px;
+  border: 1px solid var(--mp-text);
+  border-radius: min(var(--mp-radius), 12px);
+  background: var(--mp-text);
+  color: var(--mp-surface);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.loadNote {
+  max-width: 34ch;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: color-mix(in srgb, currentColor 66%, transparent);
+}
+.always {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.always input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--mp-text);
+}
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .frame {
+    aspect-ratio: 1 / 1;
+  }
+}

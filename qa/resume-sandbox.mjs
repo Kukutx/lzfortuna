@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import { qaTempRoot } from "./temp-directory.mjs";
 import path from "node:path";
 import { RESUME_SOURCE } from "../scripts/resume-core.mjs";
+import { PROFILE_FILE } from "../src/core/profile-files.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 
@@ -41,7 +42,7 @@ export async function withResumeProject(
       path.join(project, "resume.schema.json"),
     );
     await fs.writeFile(
-      path.join(project, "portfolio.json"),
+      path.join(project, PROFILE_FILE),
       JSON.stringify(profile),
     );
     await fs.mkdir(path.join(project, path.dirname(RESUME_SOURCE)), {

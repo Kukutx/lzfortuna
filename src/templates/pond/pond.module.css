@@ -1,12 +1,15 @@
 /* Measured from the recording at 1688 x 972: 14 px cells, nav 13 px, bio 15 px / 30 px rows, motto 14.5 px.
-   The palette sits on the site element so every page shares the visitor's theme. */
+   The palette sits on the site element so every page shares the visitor's theme. Every text colour reads at
+   4.5:1 or more on the paper (the dimmest, --dim, is the pond's counter); --underline marks links whose text is
+   the body's colour (3:1), --line draws hairlines. */
 .site {
   --paper: #181816;
   --ink: #fcfbf9;
   --muted: #9e9d9a;
   --soft: #aaaaa8;
   --link: #afaeaa;
-  --dim: #706f6c;
+  --dim: #83827e;
+  --underline: #656460;
   --line: #504f4c;
   min-height: 100vh;
   min-height: 100svh;
@@ -28,10 +31,11 @@
 .site[data-theme="light"] {
   --paper: #f6f4f2;
   --ink: #1c1c1a;
-  --muted: #8f8e8b;
-  --soft: #7d7c7a;
-  --link: #7f7e7b;
-  --dim: #bcbbb7;
+  --muted: #706f6c;
+  --soft: #626160;
+  --link: #605f5d;
+  --dim: #716f69;
+  --underline: #8f8d85;
   --line: #cbcac6;
 }
 
@@ -96,7 +100,10 @@
 .nav {
   grid-column: 2;
   display: flex;
-  gap: 32px;
+  /* longer labels (another language) wrap onto a second row instead of widening the page */
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 32px;
   font-size: 13px;
   line-height: 20px;
 }
@@ -138,10 +145,18 @@
 }
 
 .navItem:focus-visible,
-.link:focus-visible,
-.focusable:focus-visible {
-  outline: 1px solid var(--line);
+.link:focus-visible {
+  outline: 1px solid var(--ink);
   outline-offset: 3px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .stats {
@@ -223,7 +238,7 @@
 .link {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: var(--line);
+  text-decoration-color: var(--underline);
   text-decoration-thickness: 1px;
   text-underline-offset: 5px;
 }
@@ -260,7 +275,7 @@ a.link {
   .nav {
     grid-column: 1;
     justify-self: center;
-    gap: 14px;
+    gap: 4px 14px;
     font-size: 12px;
   }
   .stats {
@@ -294,6 +309,10 @@ a.link {
 @media (prefers-reduced-motion: reduce) {
   .caret {
     animation: none;
+  }
+  /* the pond already holds still: the pause has nothing to do */
+  .still {
+    display: none;
   }
 }
 

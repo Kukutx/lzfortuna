@@ -17,11 +17,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Softer than the time, but still 4.5:1 on the pill once the widget's own
+   0.8 opacity applies (0.62 was 3.6:1). */
 .timezone-label {
   margin-left: -2px;
   font-size: 0.9em;
   font-weight: 500;
-  opacity: 0.62;
+  opacity: 0.78;
 }
 
 .weather-label {

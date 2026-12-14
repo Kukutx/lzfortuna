@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, Copy as CopyIcon, X } from "lucide-react";
+import { copyText } from "@/lib/clipboard";
 import type { StickerAI } from "../ai/provider";
 import type { Copy } from "../copy";
 import { Modal } from "./modal";
@@ -33,36 +34,22 @@ export function HelpDialog({
     timer.current = window.setTimeout(() => setCopyState("idle"), 2000);
   };
 
-  // Without the async clipboard (an insecure origin, an old browser) the
-  // selection is copied the old way.
-  const copyBySelection = () => {
-    const area = document.createElement("textarea");
-    area.value = copy.helperPrompt;
-    area.setAttribute("readonly", "");
-    area.style.position = "fixed";
-    area.style.opacity = "0";
-    closeRef.current?.parentElement?.appendChild(area);
-    area.select();
-    let copied = false;
-    try {
-      copied = document.execCommand("copy");
-    } catch {
-      copied = false;
-    }
-    area.remove();
-    flash(copied ? "copied" : "failed");
-  };
-
+  // Inside the dialog: an open modal makes the rest of the page inert.
   const copyPrompt = () => {
-    if (!navigator.clipboard) return copyBySelection();
-    navigator.clipboard
-      .writeText(copy.helperPrompt)
-      .then(() => flash("copied"), copyBySelection);
+    void copyText(
+      copy.helperPrompt,
+      closeRef.current?.parentElement ?? undefined,
+    ).then((copied) => flash(copied ? "copied" : "failed"));
   };
 
   const link = controls.link;
   const steps = ai
-    ? [copy.helpSteps.cut, copy.helpSteps.ai, copy.helpSteps.result, copy.helpSteps.fix]
+    ? [
+        copy.helpSteps.cut,
+        copy.helpSteps.ai,
+        copy.helpSteps.result,
+        copy.helpSteps.fix,
+      ]
     : [copy.helpSteps.cut, copy.helpSteps.result, copy.helpSteps.fix];
 
   return (

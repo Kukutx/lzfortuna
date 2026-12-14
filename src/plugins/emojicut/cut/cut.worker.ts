@@ -5,7 +5,12 @@
  * also how a run is cancelled.
  */
 import { cropSheet, cutSheet, type CutProgress } from "./engine.ts";
-import type { CutRequest, CutResponse } from "./protocol.ts";
+import {
+  assertSheetSize,
+  SheetTooLarge,
+  type CutRequest,
+  type CutResponse,
+} from "./protocol.ts";
 import type { Pixels } from "./segment.ts";
 
 type WorkerScope = {
@@ -22,6 +27,12 @@ let sheet: Pixels | null = null;
 async function decode(blob: Blob): Promise<Pixels> {
   const bitmap = await createImageBitmap(blob);
   const { width, height } = bitmap;
+  try {
+    assertSheetSize(width, height);
+  } catch (error) {
+    bitmap.close();
+    throw error;
+  }
   const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) throw new Error("No 2D context");
@@ -42,7 +53,10 @@ async function encode({ width, height, data }: Pixels): Promise<Blob> {
 
 async function handle(request: CutRequest) {
   if (request.type === "crop") {
-    const sticker = sheet ? await cropSheet(sheet, request.rect, encode) : null;
+    // A crop that fails answers with no sticker, so its caller never waits forever.
+    const sticker = sheet
+      ? await cropSheet(sheet, request.rect, encode).catch(() => null)
+      : null;
     scope.postMessage({ type: "crop", id: request.id, sticker });
     return;
   }
@@ -50,7 +64,11 @@ async function handle(request: CutRequest) {
   try {
     sheet = await decode(request.sheet);
   } catch (error) {
-    scope.postMessage({ type: "error", code: "decode", message: String(error) });
+    scope.postMessage({
+      type: "error",
+      code: error instanceof SheetTooLarge ? "too-large" : "decode",
+      message: String(error),
+    });
     return;
   }
   let posted = 0;

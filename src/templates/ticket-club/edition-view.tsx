@@ -6,14 +6,17 @@
 // its hole punch as the stack's second page. The stack's × and Escape go back to the line.
 
 import { useEffect, useRef, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Envelope, Letter, LetterStack } from "./kit/envelope";
-import { TicketPunch } from "./kit/ticket-punch";
 import type { EnvelopeContent, LetterContent } from "./kit/envelope/content";
 import env from "./kit/envelope/envelope.module.css";
 import s from "./edition.module.css";
 
 const FOLD = { anchor: 1 / 3 };
+// the stack's second page (the golden ticket and its punch) is built at the first idle moment after the
+// letter, never on the server, so its code is a chunk of its own instead of part of the page's first load
+const TicketPunch = dynamic(() => import("./kit/ticket-punch").then((m) => m.TicketPunch), { ssr: false });
 
 export function EditionView({ header, envelope, letter, stack }: {
   header: ReactNode;

@@ -1,0 +1,84 @@
+{
+  "id": "analytics",
+  "name": "Privacy-friendly analytics",
+  "description": "Counts page views, calls, WhatsApp chats and sent forms with Plausible, Umami, GoatCounter or Matomo, without loading their scripts or storing anything in the visitor's browser.",
+  "translations": {
+    "zh": {
+      "name": "隐私友好统计",
+      "description": "用 Plausible、Umami、GoatCounter 或 Matomo 统计页面浏览、来电、WhatsApp 咨询和表单提交，不加载第三方脚本，也不在访客浏览器里存任何东西。"
+    },
+    "it": {
+      "name": "Statistiche rispettose della privacy",
+      "description": "Conta visite, chiamate, chat WhatsApp e moduli inviati con Plausible, Umami, GoatCounter o Matomo, senza caricarne gli script e senza salvare nulla nel browser del visitatore."
+    }
+  },
+  "setupHelp": "Set provider, host (the collector's HTTPS address) and site (see docs/PLUGINS.md).",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "entry": "analytics.tsx",
+  "slots": ["site.floating", "site.footer"],
+  "budget": { "jsGzipBytes": 3000, "cssGzipBytes": 100 },
+  "networkOptions": { "connect-src": ["host"] },
+  "generateOptions": true,
+  "optionsSchema": {
+    "title": "AnalyticsOptions",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["provider", "host"],
+    "allOf": [
+      {
+        "if": {
+          "required": ["provider"],
+          "properties": {
+            "provider": { "enum": ["plausible", "umami", "matomo"] }
+          }
+        },
+        "then": { "required": ["site"] }
+      }
+    ],
+    "properties": {
+      "provider": {
+        "enum": ["plausible", "umami", "goatcounter", "matomo"],
+        "description": "Who collects the statistics. All four work without cookies here."
+      },
+      "host": {
+        "type": "string",
+        "format": "https-url",
+        "description": "The collector's address: https://plausible.io, https://cloud.umami.is, https://yourcode.goatcounter.com, or your own self-hosted instance. Only its origin is allowed to receive data (connect-src)."
+      },
+      "site": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "description": "Which site to count: the domain registered with Plausible (example.com), the Umami website id, or the Matomo site id. GoatCounter does not need it."
+      },
+      "consent": {
+        "enum": ["ask", "exempt"],
+        "default": "ask",
+        "description": "With a consent manager enabled: ask waits for the visitor to allow statistics; exempt counts without asking, for a setup you have confirmed needs no consent (aggregate, cookieless, no sharing). Without a manager, counting starts at once."
+      },
+      "respectDoNotTrack": {
+        "type": "boolean",
+        "default": true,
+        "description": "Count nothing for visitors whose browser sends Do Not Track or Global Privacy Control."
+      },
+      "contactClicks": {
+        "type": "boolean",
+        "default": true,
+        "description": "Count presses on phone, email and WhatsApp links as a Contact event with the method."
+      },
+      "outboundLinks": {
+        "type": "boolean",
+        "default": false,
+        "description": "Count presses on links to other sites."
+      },
+      "exclude": {
+        "type": "array",
+        "default": [],
+        "maxItems": 20,
+        "items": { "type": "string", "pattern": "^/(?!/)[^\\s?#\\\\]*$" },
+        "description": "Paths not to count, with everything below them, such as /tools."
+      }
+    }
+  }
+}

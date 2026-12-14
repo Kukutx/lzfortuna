@@ -40,7 +40,7 @@
   "optionsSchema": {
     "type": "object",
     "additionalProperties": false,
-    "description": "Interface wording follows the site locale: Italian for it-* locales, English otherwise (see copy.ts). Every entry can be overridden here.",
+    "description": "Interface wording follows the site locale: Italian for it-*, Chinese for zh-*, English otherwise (see copy.ts). Every entry can be overridden here.",
     "properties": {
       "catalogPath": {
         "type": "string",

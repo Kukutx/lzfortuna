@@ -1,4 +1,4 @@
-import type { TemplateModule } from "@/core/contracts";
+import type { TemplateModule } from "@/extension";
 import { Shell, TicketLink, clubLabels } from "./blog";
 import b from "./blog.module.css";
 

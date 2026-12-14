@@ -11,16 +11,10 @@ import {
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { siteConfig } from "@/config/site";
 import { scrollToElement, scrollToPosition } from "@/lib/scroll";
 import { lockPageScroll } from "@/lib/scroll-lock";
-import { resolveNavigation } from "@/portfolio/publication-policy.mjs";
 import { ContactCycleButton, TimeWeatherWidget } from "./chrome";
-
-const navigation = resolveNavigation(
-  siteConfig.navigation,
-  siteConfig.features,
-);
+import { useClassicContent } from "../content-provider";
 
 function MenuGlyph({ size = 20 }: { size?: number }) {
   return (
@@ -48,6 +42,8 @@ export function MainNav({
 }: {
   themeProgress: MotionValue<number>;
 }) {
+  const { navigation, identity, features, home, messages } =
+    useClassicContent();
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -208,7 +204,7 @@ export function MainNav({
       window.removeEventListener("scroll", onScroll);
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [navigation]);
 
   const go = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
@@ -251,7 +247,7 @@ export function MainNav({
             }}
           >
             <Link
-              href="/"
+              href={home}
               className="logo"
               onClick={(event) => {
                 if (
@@ -263,13 +259,13 @@ export function MainNav({
                   return;
                 event.preventDefault();
                 flushSync(() => setOpen(false));
-                window.history.pushState(null, "", "/");
+                window.history.pushState(null, "", home);
                 scrollToPosition(0, { force: true });
               }}
             >
-              {siteConfig.identity.initials}
+              {identity.initials}
             </Link>
-            {siteConfig.features.weather && (
+            {features.weather && (
               <div className="nav-widgets">
                 <TimeWeatherWidget />
               </div>
@@ -305,7 +301,7 @@ export function MainNav({
             aria-expanded={open}
             aria-controls="mobile-navigation"
             className={`mobile-menu-toggle ${open ? "open" : ""}`}
-            aria-label={open ? "Close menu" : "Open menu"}
+            aria-label={open ? messages.closeMenu : messages.openMenu}
             onClick={() => setOpen((v) => !v)}
           >
             {open ? <X size={20} /> : <MenuGlyph size={20} />}
@@ -317,7 +313,7 @@ export function MainNav({
         id="mobile-navigation"
         ref={menuRef}
         role="navigation"
-        aria-label="Mobile navigation"
+        aria-label={messages.mobileNavigation}
         aria-hidden={!open}
         inert={!open}
         className={`mobile-nav-overlay ${open ? "open" : ""}`}

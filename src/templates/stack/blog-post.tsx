@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { TemplateModule } from "@/core/contracts";
+import type { TemplateModule } from "@/extension";
 import { ArticleBody } from "@/components/blog/article-body";
 import { tagHref } from "@/blog/taxonomy.mjs";
 import { stackLabels } from "./data";

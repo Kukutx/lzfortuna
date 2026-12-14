@@ -1,0 +1,127 @@
+{
+  "id": "consent",
+  "name": "Cookie consent",
+  "description": "A cookie banner and preferences that follow the GDPR and the Italian Garante's rules: equal accept and reject, a close button that keeps only technical cookies, categories off by default, and a way back to the choice on every page.",
+  "translations": {
+    "zh": {
+      "name": "Cookie 同意",
+      "description": "符合 GDPR 和意大利隐私监管机构规则的 Cookie 提示和设置：接受与拒绝同等显眼，关闭即只保留技术性 Cookie，可选类别默认关闭，每页都能重新修改选择。"
+    },
+    "it": {
+      "name": "Consenso ai cookie",
+      "description": "Banner e preferenze sui cookie secondo il GDPR e le linee guida del Garante: accetta e rifiuta con lo stesso peso, la X che lascia solo i cookie tecnici, categorie disattivate in partenza e le scelte modificabili da ogni pagina."
+    }
+  },
+  "setupHelp": "Set policyUrl to your cookie policy and list the categories your other plugins use (see docs/PLUGINS.md).",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "entry": "consent.tsx",
+  "slots": ["site.floating"],
+  "provides": ["consent"],
+  "budget": { "jsGzipBytes": 7000, "cssGzipBytes": 2000 },
+  "action": {
+    "hash": "cookies",
+    "title": "Cookie preferences",
+    "description": "Review or change the cookie choices.",
+    "icon": "icon.tsx"
+  },
+  "generateOptions": true,
+  "optionsSchema": {
+    "title": "ConsentOptions",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["policyUrl"],
+    "properties": {
+      "policyUrl": {
+        "type": "string",
+        "anyOf": [
+          { "type": "string", "pattern": "^/(?!/)[^\\s\\\\]*$" },
+          { "type": "string", "format": "https-url" }
+        ],
+        "tsType": "string",
+        "description": "The cookie policy: a page of this site, such as /privacy, or an HTTPS address. The banner and the preferences link to it."
+      },
+      "version": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9._-]{1,32}$",
+        "default": "1",
+        "description": "The policy's version. Change it when the categories or the services behind them change, and every visitor is asked again."
+      },
+      "maxAgeDays": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 395,
+        "default": 180,
+        "description": "Days a choice lasts before the banner asks again. The Garante allows asking again after six months (180 days)."
+      },
+      "categories": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": { "enum": ["analytics", "media", "marketing"] },
+        "default": ["analytics", "media"],
+        "description": "The optional categories this site uses, in the order the preferences list them. Technical cookies are always on and need no entry."
+      },
+      "layout": {
+        "enum": ["card", "bar"],
+        "default": "card",
+        "description": "card: a compact panel in a bottom corner. bar: a strip across the bottom of the window."
+      },
+      "position": {
+        "enum": ["left", "right"],
+        "default": "left",
+        "description": "The bottom corner the card and the reopen button sit in."
+      },
+      "reopen": {
+        "enum": ["button", "none"],
+        "default": "button",
+        "description": "button: a small cookie button stays on every page to review the choice. none: link to #cookies yourself, for example from the footer."
+      },
+      "copy": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Replaces any of the built-in Italian, English or Chinese wording. {categories} in text is filled with the category names.",
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "text": { "type": "string", "minLength": 1, "maxLength": 600 },
+          "closeNote": { "type": "string", "maxLength": 300 },
+          "accept": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "reject": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "customize": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "save": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "close": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "policy": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "preferencesTitle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "preferencesIntro": { "type": "string", "maxLength": 600 },
+          "necessaryTitle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "necessaryText": { "type": "string", "maxLength": 300 },
+          "analyticsTitle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "analyticsText": { "type": "string", "maxLength": 300 },
+          "mediaTitle": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "mediaText": { "type": "string", "maxLength": 300 },
+          "marketingTitle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "marketingText": { "type": "string", "maxLength": 300 },
+          "alwaysOn": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "reopen": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "saved": { "type": "string", "minLength": 1, "maxLength": 120 }
+        }
+      }
+    }
+  }
+}

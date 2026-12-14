@@ -5,6 +5,7 @@
 // when hovered and pushes its neighbours aside. Offsets as measured from the recording.
 
 import { useState, type CSSProperties } from "react";
+import type { Pic } from "./images";
 import s from "./stack.module.css";
 
 // pile → fan (hover) → row (open): the photos are the same elements in all three states.
@@ -44,8 +45,8 @@ export function Hero({
 }: {
   name: string;
   role: string;
-  avatar: string | null;
-  photos: string[];
+  avatar: Pic | null;
+  photos: Pic[];
   showLabel: string;
   hideLabel: string;
 }) {
@@ -68,7 +69,7 @@ export function Hero({
     return { transform: t, zIndex: open ? (pick === i ? 5 : 1) : FAN[i].z, ["--i" as string]: i };
   };
 
-  const face = avatar ? <img className={s.face} src={avatar} alt="" /> : null;
+  const face = avatar ? <img className={s.face} {...avatar} alt="" width={60} height={60} /> : null;
   return (
     <header id="about" className={s.hero} data-open={open} data-hover={hover && !open} data-avatar={!!avatar}>
       {avatar && photos.length ? (
@@ -96,11 +97,13 @@ export function Hero({
       </div>
       {avatar && photos.length > 0 && (
         <div id="stack-photos" className={s.photosRow} onPointerLeave={() => setPick(-1)}>
-          {photos.map((src, i) => (
+          {photos.map((photo, i) => (
             <img
-              key={src}
-              src={src}
+              key={photo.src}
+              {...photo}
               alt=""
+              width={70}
+              height={70}
               className={s.mePhoto}
               style={photoStyle(i)}
               onPointerEnter={() => open && setPick(i)}

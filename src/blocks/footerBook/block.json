@@ -1,0 +1,26 @@
+{
+  "$schema": "../../core/block.schema.json",
+  "key": "footerBook",
+  "empty": {
+    "title": "",
+    "quote": "",
+    "author": ""
+  },
+  "schema": {
+    "type": "object",
+    "description": "A closing quote with the title of its source and its author, shown near the footer by the templates that use it.",
+    "additionalProperties": false,
+    "required": ["title", "quote", "author"],
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "quote": {
+        "type": "string"
+      },
+      "author": {
+        "type": "string"
+      }
+    }
+  }
+}

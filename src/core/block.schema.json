@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FolioWeave content block",
+  "description": "One block of site content: a top-level field of the site profile with its own schema. Shared blocks live in src/blocks/<key>/block.json; a block only one template (or template family) uses lives in src/templates/<directory>/blocks/<key>/block.json. See docs/CONTENT-BLOCKS.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["key", "empty", "schema"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9]*$",
+      "description": "The profile field the block owns. It matches the block's directory name and no core field."
+    },
+    "feature": {
+      "type": "string",
+      "description": "A boolean in the profile's features that switches the block on and off. While it is false, templates receive the empty value."
+    },
+    "empty": {
+      "description": "What templates receive when the profile has no such block (or its feature is off): an inert value of the same shape that renders nothing."
+    },
+    "schema": {
+      "type": "object",
+      "required": ["type", "description"],
+      "properties": {
+        "type": { "const": "object" },
+        "description": { "type": "string", "minLength": 1 }
+      },
+      "description": "The JSON Schema of the block's value. It may reference the core definitions (#/$defs/localImage, #/$defs/mediaAsset, ...) and the block's own $defs."
+    },
+    "$defs": {
+      "type": "object",
+      "description": "Definitions the block's schema references, named with the block key as prefix (storeLink for store) so blocks never collide.",
+      "additionalProperties": { "type": "object" }
+    }
+  }
+}

@@ -1,5 +1,5 @@
-import { resolvePublishedRoutes } from "../portfolio/publication-policy.mjs";
-import { requireImagePath } from "../portfolio/content-policy.mjs";
+import { resolvePublishedRoutes } from "../site/publication-policy.mjs";
+import { requireImagePath } from "../site/content-policy.mjs";
 import { assignHeadingIds } from "./taxonomy.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -8,9 +8,9 @@ import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 
-export const BLOG_FILENAME = /^[a-z0-9][a-z0-9-]*\.md$/;
-export const BLOG_SLUG = /^[a-z0-9][a-z0-9-]*$/;
-export const BLOG_FRONTMATTER_FIELDS = new Set([
+const BLOG_FILENAME = /^[a-z0-9][a-z0-9-]*\.md$/;
+const BLOG_SLUG = /^[a-z0-9][a-z0-9-]*$/;
+const BLOG_FRONTMATTER_FIELDS = new Set([
   "id",
   "title",
   "subtitle",
@@ -20,7 +20,7 @@ export const BLOG_FRONTMATTER_FIELDS = new Set([
   "tags",
   "draft",
 ]);
-export const CUSTOM_BLOG_FIELDS = new Set([
+const CUSTOM_BLOG_FIELDS = new Set([
   "slug",
   "title",
   "subtitle",
@@ -429,7 +429,7 @@ export function normalizeCustomBlogPosts(value) {
   return posts;
 }
 
-export function publishedCustomBlogPosts(posts, demoRoutesEnabled) {
-  const routes = new Set(resolvePublishedRoutes({ demoRoutesEnabled }));
+export function publishedCustomBlogPosts(posts, definitions) {
+  const routes = new Set(resolvePublishedRoutes({ definitions }));
   return posts.filter((post) => routes.has(post.href));
 }

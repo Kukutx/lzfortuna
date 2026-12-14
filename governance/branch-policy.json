@@ -4,20 +4,11 @@
     "develop"
   ],
   "personalBranch": "personal",
-  "profileConfig": "portfolio.json",
-  "profileSpecificFiles": [
-    "portfolio.json",
-    "src/portfolio/config.generated.ts",
-    "src/portfolio/redirects.generated.json",
-    "src/portfolio/media.generated.ts",
-    "src/blog/posts.generated.ts",
-    "src/blog/custom-posts.generated.ts"
-  ],
-  "demoProfile": "governance/demo-portfolio.json",
   "personalOnlyPrefixes": [
     "content/blogs/",
     "content/resume/",
     "content/assets/portfolio/",
+    "content/translations/",
     "public/portfolio/",
     "qa/baselines/personal/"
   ],
@@ -25,6 +16,7 @@
     "content/blogs/_README.md",
     "content/resume/README.md",
     "content/resume/resume.example.json",
-    "content/assets/portfolio/README.md"
+    "content/assets/portfolio/README.md",
+    "content/translations/README.md"
   ]
 }

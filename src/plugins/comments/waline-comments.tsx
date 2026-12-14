@@ -14,12 +14,13 @@ import {
   type CSSProperties,
   type FormEvent,
 } from "react";
-import type { PluginProps } from "@/core/contracts";
+import type { PluginProps } from "@/extension";
+import { prefersReducedMotion } from "@/lib/motion";
 import { optionDefaults, type CommentsOptions } from "./options.generated";
 import { commentCopy, type CommentCopy } from "./copy";
 import { discussionLanguage } from "./language.mjs";
 import { createWalineService, CommentServiceError } from "./waline-service";
-import { useCommentSession } from "./use-comment-session";
+import { returningFromLogin, useCommentSession } from "./use-comment-session";
 import type {
   CommentDraft,
   CommentEntry,
@@ -287,9 +288,7 @@ function Discussion({
     textarea.current?.focus({ preventScroll: true });
     textarea.current?.scrollIntoView({
       block: "center",
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
+      behavior: prefersReducedMotion() ? "instant" : "smooth",
     });
   }, []);
   async function submit(event: FormEvent) {
@@ -597,6 +596,21 @@ export default function WalineComments({
   const host = useRef<HTMLElement>(null);
   const lang = options.lang ?? discussionLanguage(context.locale);
   const copy = commentCopy(lang);
+  const loginEnabled = (options.login ?? optionDefaults.login) === "optional";
+  const articleId = context.article?.id;
+  useEffect(() => {
+    if (
+      started ||
+      !loginEnabled ||
+      !options.serverURL ||
+      !articleId ||
+      !returningFromLogin(options.serverURL, articleId)
+    )
+      return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address and session storage are only readable after hydration
+    setStarted(true);
+    host.current?.scrollIntoView({ block: "start" });
+  }, [started, loginEnabled, options.serverURL, articleId]);
   useEffect(() => {
     if (
       started ||

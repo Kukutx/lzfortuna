@@ -1,0 +1,444 @@
+{
+  "id": "tavola",
+  "name": "Tavola",
+  "description": "A warm site for a restaurant, trattoria or café: the menu with prices and the EU allergens, today's opening status, hours and directions, and a booking button on every page.",
+  "translations": {
+    "it": {
+      "description": "Un sito caldo per ristoranti, trattorie e bar: il menu con prezzi e allergeni UE, se siete aperti adesso, orari e indicazioni, e il pulsante per prenotare su ogni pagina."
+    },
+    "zh": {
+      "description": "给餐厅、小馆和咖啡店的温暖网站：带价格和欧盟过敏原标注的菜单、当前是否营业、营业时间与路线，每页都有订座按钮。"
+    }
+  },
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "category": "store",
+  "requires": ["store"],
+  "entries": {
+    "Layout": "layout.tsx",
+    "Home": "home.tsx",
+    "BlogIndex": "blog-index.tsx",
+    "BlogPost": "blog-post.tsx",
+    "BlogTag": "blog-tag.tsx",
+    "NotFound": "not-found.tsx"
+  },
+  "pages": [
+    {
+      "id": "menu",
+      "entry": "menu.tsx",
+      "path": "menu",
+      "pathOption": "menuPath",
+      "requires": "template.settings.tavola.menu.sections"
+    }
+  ],
+  "slots": ["site.top", "site.floating", "site.footer", "article.after"],
+  "sections": ["home", "featured", "story", "quotes", "stores", "contact"],
+  "optionsSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "description": "Interface wording follows the site locale: Italian for it-*, Chinese for zh-*, English otherwise (see copy.ts). Every entry can be overridden under labels.",
+    "properties": {
+      "menuPath": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "description": "Address of the menu page, without slashes, such as carta. Default: menu."
+      },
+      "palette": {
+        "enum": ["terracotta", "olive", "night"],
+        "description": "terracotta: warm paper and a brick red. olive: pale stone and olive green. night: a dark room with saffron accents. Default: terracotta."
+      },
+      "cuisine": {
+        "type": "array",
+        "maxItems": 6,
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "description": "Kinds of cuisine, such as Ligurian or Seafood; shown above the name and given to search engines."
+      },
+      "priceRange": {
+        "type": "string",
+        "maxLength": 20,
+        "description": "A price indication for search engines, such as €€ or 25–40 €."
+      },
+      "reserveHref": {
+        "type": "string",
+        "pattern": "^(https://|tel:|mailto:|#[a-z][a-z0-9-]*$|/)",
+        "maxLength": 500,
+        "description": "Where \"Book a table\" leads. Default: the booking plugin's form when it is enabled, otherwise WhatsApp with a message already started, otherwise a call."
+      },
+      "heroImage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["src", "alt"],
+        "properties": {
+          "src": {
+            "type": "string",
+            "pattern": "^/[^/]",
+            "maxLength": 300,
+            "description": "A picture under public/, such as /assets/restaurant/room.jpg."
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "What the picture shows, for readers who cannot see it. Empty for a purely decorative picture."
+          }
+        },
+        "description": "The picture beside the name on the home page. Without one, the opening is set in type alone."
+      },
+      "story": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "text"],
+        "description": "The \"Our story\" section on the home page.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 140
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "Paragraphs separated by a blank line."
+          },
+          "signature": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "image": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["src", "alt"],
+            "properties": {
+              "src": {
+                "type": "string",
+                "pattern": "^/[^/]",
+                "maxLength": 300,
+                "description": "A picture under public/, such as /assets/restaurant/room.jpg."
+              },
+              "alt": {
+                "type": "string",
+                "maxLength": 300,
+                "description": "What the picture shows, for readers who cannot see it. Empty for a purely decorative picture."
+              }
+            }
+          }
+        }
+      },
+      "quotes": {
+        "type": "array",
+        "maxItems": 6,
+        "description": "Short words from guests or the press. An empty list hides the section.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text", "author"],
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
+            },
+            "author": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "source": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "menu": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sections"],
+        "description": "The menu page. Without sections there is no menu page.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Default: the site's word for menu."
+          },
+          "intro": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 600,
+            "description": "Shown under the menu, such as the cover charge or that the menu changes with the season."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "ISO 4217 code. Default: EUR."
+          },
+          "download": {
+            "type": "string",
+            "pattern": "^/[^/]",
+            "maxLength": 300,
+            "description": "A printable copy under public/, such as /assets/restaurant/menu.pdf."
+          },
+          "sections": {
+            "type": "array",
+            "maxItems": 24,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "title", "items"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "description": "The section's address on the menu page, such as primi (/menu#primi)."
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "items": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 80,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["name"],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 140
+                      },
+                      "description": {
+                        "type": "string",
+                        "maxLength": 400
+                      },
+                      "price": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100000,
+                        "description": "In the menu's currency, such as 14 or 9.5."
+                      },
+                      "prices": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 4,
+                        "description": "Several sizes instead of one price, such as a glass and a bottle.",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": ["label", "price"],
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            },
+                            "price": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100000
+                            }
+                          }
+                        }
+                      },
+                      "priceNote": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "description": "Shown after the price, such as \"per person\" or \"/ hg\"."
+                      },
+                      "tags": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                          "enum": [
+                            "vegetarian",
+                            "vegan",
+                            "gluten-free",
+                            "spicy",
+                            "signature",
+                            "new",
+                            "seasonal",
+                            "frozen"
+                          ]
+                        },
+                        "description": "frozen adds the asterisk Italian menus use for frozen products and the note that explains it."
+                      },
+                      "allergens": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                          "enum": [
+                            "gluten",
+                            "crustaceans",
+                            "eggs",
+                            "fish",
+                            "peanuts",
+                            "soybeans",
+                            "milk",
+                            "nuts",
+                            "celery",
+                            "mustard",
+                            "sesame",
+                            "sulphites",
+                            "lupin",
+                            "molluscs"
+                          ]
+                        },
+                        "description": "The EU's 14 allergens; the menu shows their numbers and a legend."
+                      },
+                      "featured": {
+                        "type": "boolean",
+                        "description": "Also show the dish on the home page."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "featuredLimit": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9,
+        "description": "How many dishes marked featured the home page shows. 0 hides the section. Default: 6."
+      },
+      "legal": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Company details for the footer. Italian businesses must show their VAT number (P.IVA) on their website.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 140,
+            "description": "The registered company, such as Trattoria Rossi S.n.c. di Rossi Anna & C."
+          },
+          "vat": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "VAT number, such as 01234567890."
+          },
+          "registry": {
+            "type": "string",
+            "maxLength": 140,
+            "description": "Further registration details, such as REA GE-123456."
+          }
+        }
+      },
+      "labels": {
+        "type": "object",
+        "description": "Interface wording. {time} and {day} in the status lines and {year} in copyright are filled in.",
+        "propertyNames": {
+          "enum": [
+            "skipToContent",
+            "mainNavigation",
+            "mobileNavigation",
+            "footerNavigation",
+            "footerExplore",
+            "quickContact",
+            "openMenu",
+            "closeMenu",
+            "backToHomeLabel",
+            "navMenu",
+            "navStory",
+            "navVisit",
+            "navContact",
+            "navWriting",
+            "reserve",
+            "reserveShort",
+            "reserveMessage",
+            "call",
+            "whatsapp",
+            "email",
+            "viewMenu",
+            "fullMenu",
+            "featuredEyebrow",
+            "featuredTitle",
+            "storyEyebrow",
+            "quotesEyebrow",
+            "visitEyebrow",
+            "visitTitle",
+            "hours",
+            "address",
+            "phone",
+            "closed",
+            "directions",
+            "addressPending",
+            "statusOpen",
+            "statusOpensLater",
+            "statusReopens",
+            "statusClosedToday",
+            "tomorrow",
+            "contactEyebrow",
+            "contactTitle",
+            "contactText",
+            "follow",
+            "menuEyebrow",
+            "menuSections",
+            "allergensTitle",
+            "allergensIntro",
+            "allergensOf",
+            "frozenNote",
+            "downloadMenu",
+            "tagVegetarian",
+            "tagVegan",
+            "tagGlutenFree",
+            "tagSpicy",
+            "tagSignature",
+            "tagNew",
+            "tagSeasonal",
+            "tagFrozen",
+            "allergenGluten",
+            "allergenCrustaceans",
+            "allergenEggs",
+            "allergenFish",
+            "allergenPeanuts",
+            "allergenSoybeans",
+            "allergenMilk",
+            "allergenNuts",
+            "allergenCelery",
+            "allergenMustard",
+            "allergenSesame",
+            "allergenSulphites",
+            "allergenLupin",
+            "allergenMolluscs",
+            "cookieSettings",
+            "writeToUs",
+            "vatLabel",
+            "copyright",
+            "allArticles",
+            "articleTopics",
+            "allTopics",
+            "noArticles",
+            "minRead",
+            "onThisPage",
+            "backToTop",
+            "notFoundEyebrow",
+            "notFoundTitle",
+            "notFoundText",
+            "notFoundHome"
+          ]
+        },
+        "additionalProperties": {
+          "type": "string",
+          "maxLength": 400
+        }
+      }
+    }
+  },
+  "preview": "preview.webp"
+}

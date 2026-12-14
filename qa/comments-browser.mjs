@@ -255,7 +255,9 @@ try {
 
   await chooseScenario("normal");
   await page.getByLabel("账号登录").selectOption("optional");
-  await page.getByLabel("加载方式").selectOption("viewport");
+  // Click-to-load: returning from the sign-in must open the discussion by
+  // itself, so the token leaves the address without the reader acting.
+  await page.getByLabel("加载方式").selectOption("manual");
   await open();
   await hottest();
   await plugin
@@ -266,8 +268,8 @@ try {
   await compose("Draft survives same-tab login");
   await plugin.getByRole("button", { name: "登录", exact: true }).click();
   await page.getByRole("link", { name: "以演示用户继续" }).click();
-  await open();
   await plugin.getByRole("button", { name: "退出", exact: true }).waitFor();
+  await idle();
   assert.equal(
     new URL(page.url()).searchParams.has("token"),
     false,
@@ -293,6 +295,19 @@ try {
     await plugin.getByRole("button", { name: "登录", exact: true }).count(),
     0,
   );
+  const forged = new URL(page.url());
+  forged.searchParams.set("login", "optional");
+  forged.searchParams.set("token", "not-requested-here");
+  await page.goto(forged.href);
+  await plugin.getByRole("button", { name: "登录", exact: true }).waitFor();
+  assert.equal(
+    new URL(page.url()).searchParams.has("token"),
+    false,
+    "a token no sign-in asked for is dropped from the URL, not accepted",
+  );
+  await page.getByLabel("账号登录").selectOption("disabled");
+  await page.getByLabel("加载方式").selectOption("viewport");
+  await open();
   console.log(
     "PASS optional login, URL cleanup, draft + reply restore and logout",
   );

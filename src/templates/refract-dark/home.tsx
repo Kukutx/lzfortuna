@@ -1,5 +1,5 @@
-import type { TemplateModule } from "@/core/contracts";
-import { RefractHome } from "@/components/refract/home";
+import type { TemplateModule } from "@/extension";
+import { RefractHome } from "@/templates/_refract/home";
 
 const Home: TemplateModule["Home"] = (props) => (
   <RefractHome {...props} style="dark" />

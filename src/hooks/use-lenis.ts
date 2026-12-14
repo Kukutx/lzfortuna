@@ -2,16 +2,17 @@
 
 import Lenis from "lenis";
 import { useEffect } from "react";
-import { useMediaQuery } from "./use-media-query";
+import { prefersReducedMotion } from "@/lib/motion";
+import { useMediaQuery, usePrefersReducedMotion } from "./use-media-query";
 
 export function useLenis() {
-  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const reducedMotion = usePrefersReducedMotion();
   const nativeTouchScroll = useMediaQuery("(hover: none) and (pointer: coarse)");
   useEffect(() => {
     // useSyncExternalStore hydrates from a server-safe `false` snapshot. Read the
     // browser queries again here so Lenis is never created for a single effect
     // turn on touch devices or reduced-motion sessions before the store syncs.
-    const reduceNow = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduceNow = prefersReducedMotion();
     const touchNow = window.matchMedia(
       "(hover: none) and (pointer: coarse)",
     ).matches;

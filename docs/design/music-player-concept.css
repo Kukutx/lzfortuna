@@ -403,7 +403,7 @@ input[type="color"] {
 }
 .stage .music {
   position: absolute;
-  --art: url("../../public/media/5c0589_fdc7d062ceaa435582bfe4e4d4a48d06~mv2.webp");
+  --art: url("../../public/assets/showcase/scene-01.webp");
   z-index: 10;
 }
 .stage .record:before,

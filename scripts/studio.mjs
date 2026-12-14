@@ -8,7 +8,7 @@
 // off through the same validated profile update the CLI uses. It listens on
 // 127.0.0.1 only, and every change needs this run's token and same-origin
 // request, so other sites in the browser cannot drive it.
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
@@ -16,15 +16,54 @@ import process from "node:process";
 import {
   implementationRoot as root,
   loadCatalog,
-  OPTIONAL_BLOCKS,
-  profileValue,
+  missingProfileBlocks,
 } from "../src/core/extensions.mjs";
-import { updateProfile } from "./profile-edit.mjs";
+import {
+  editableBlocks,
+  readableError,
+  replaceBlock,
+  updateProfile,
+} from "./profile-edit.mjs";
 import { startPreview } from "./template-preview.mjs";
+import {
+  fillFromSample,
+  readTemplateSample,
+  templateSamplePath,
+} from "./template-sample.mjs";
+import { PROFILE_FILE } from "../src/core/profile-files.mjs";
 
+const usage = "Usage: npm run studio [-- --port <n>]";
+const argv = process.argv.slice(2);
+if (argv.includes("--help") || argv.includes("-h")) {
+  console.log(
+    `${usage}\n\nOpens FolioWeave Studio on 127.0.0.1 (port 4100 by default): the template gallery, live previews with your content, and the plugin switches.`,
+  );
+  process.exit(0);
+}
+const portArgument = argv.indexOf("--port");
+const port = portArgument >= 0 ? Number(argv[portArgument + 1]) : 4100;
+const unknown = argv.filter(
+  (arg, index) =>
+    !(
+      portArgument >= 0 &&
+      (index === portArgument || index === portArgument + 1)
+    ),
+);
+if (
+  unknown.length ||
+  (portArgument >= 0 && argv[portArgument + 1] === undefined) ||
+  !Number.isInteger(port) ||
+  port < 1 ||
+  port > 65535
+) {
+  console.error(
+    unknown.length
+      ? `Unknown argument: ${unknown.join(" ")}\n${usage}`
+      : `--port needs a port number from 1 to 65535.\n${usage}`,
+  );
+  process.exit(2);
+}
 const token = randomBytes(24).toString("hex");
-const portArgument = process.argv.indexOf("--port");
-const port = portArgument > 0 ? Number(process.argv[portArgument + 1]) : 4100;
 const assets = path.join(root, "scripts/studio");
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -38,24 +77,22 @@ const types = {
 /** One preview at a time: each is a full development server. */
 let preview = null;
 let previewError = null;
+/** Preview starts and stops run one after another, so two quick requests
+ * (two tabs) never leave a server running that nothing will stop. */
+let previewWork = Promise.resolve();
+function exclusive(task) {
+  const done = previewWork.then(task);
+  previewWork = done.catch(() => {});
+  return done;
+}
+async function stopPreview() {
+  await preview?.stop();
+  preview = null;
+  previewError = null;
+}
 
 async function readProfile() {
-  return JSON.parse(
-    await fs.readFile(path.join(root, "portfolio.json"), "utf8"),
-  );
-}
-
-async function readSample(id) {
-  const file = path.join(root, "src/templates", id, "sample.json");
-  return JSON.parse(await fs.readFile(file, "utf8").catch(() => "null"));
-}
-
-/** Optional blocks a template needs that the profile does not have yet. */
-function missingBlocks(template, profile) {
-  return (template.requires ?? []).filter(
-    (block) =>
-      OPTIONAL_BLOCKS.includes(block) && profileValue(profile, block) === undefined,
-  );
+  return JSON.parse(await fs.readFile(path.join(root, PROFILE_FILE), "utf8"));
 }
 
 async function state() {
@@ -71,8 +108,8 @@ async function state() {
       category: template.category ?? "personal",
       current: template.id === current,
       preview: template.preview ? `/template-preview/${template.id}` : null,
-      missing: missingBlocks(template, profile),
-      sample: (await readSample(template.id)) !== null,
+      missing: missingProfileBlocks(profile, template),
+      sample: readTemplateSample(root, template.id) !== null,
     })),
   );
   return {
@@ -92,37 +129,18 @@ async function state() {
   };
 }
 
-/** Deep-merge only what the profile lacks, so author data always wins. */
-function fillMissing(profile, sample) {
-  if (!sample) return profile;
-  const next = structuredClone(profile);
-  for (const [key, value] of Object.entries(sample)) {
-    if (key === "template") continue;
-    if (next[key] === undefined) next[key] = value;
-  }
-  return next;
-}
-
 async function useTemplate(id, { withSample }) {
   const catalog = loadCatalog(root);
   const template = catalog.templates.find((item) => item.id === id);
   if (!template) throw new Error(`Unknown template: ${id}`);
-  const sample = withSample ? await readSample(id) : null;
+  const sample = withSample ? readTemplateSample(root, id) : null;
   await updateProfile(root, (candidate) => {
-    const profile = fillMissing(candidate, sample);
-    const settings = profile.template?.settings ?? {};
-    const sampleSettings = sample?.template?.settings?.[id];
-    profile.template = {
-      id,
-      settings:
-        sampleSettings && settings[id] === undefined
-          ? { ...settings, [id]: sampleSettings }
-          : settings,
-    };
-    const missing = missingBlocks(template, profile);
+    const profile = fillFromSample(candidate, sample, id);
+    profile.template = { id, settings: profile.template?.settings ?? {} };
+    const missing = missingProfileBlocks(profile, template);
     if (missing.length)
       throw new Error(
-        `${template.name} needs ${missing.join(", ")} in portfolio.json.`,
+        `${template.name} needs ${missing.join(", ")} in site.json.`,
       );
     return profile;
   });
@@ -139,16 +157,47 @@ async function setPlugin(id, enabled) {
   });
 }
 
+const digest = (source) => createHash("sha256").update(source).digest("hex");
+
+/** The editable blocks with the version of the file they were read from. */
+async function content() {
+  const source = await fs.readFile(path.join(root, PROFILE_FILE), "utf8");
+  const profile = JSON.parse(source);
+  return {
+    version: digest(source),
+    blocks: editableBlocks(profile).map((key) => ({
+      key,
+      value: profile[key],
+    })),
+  };
+}
+
+/** Save one block only if the file is still the one the editor loaded. */
+async function saveBlock(key, { value, remove = false, version }) {
+  const source = await fs.readFile(path.join(root, PROFILE_FILE), "utf8");
+  if (version !== digest(source))
+    throw new Error(
+      "site.json changed since this page loaded it. Reload to edit the current file.",
+    );
+  try {
+    await updateProfile(
+      root,
+      (candidate) => replaceBlock(candidate, key, value, { remove }),
+      { expectedSource: source },
+    );
+  } catch (error) {
+    throw new Error(readableError(error.message));
+  }
+}
+
 async function openPreview(id) {
   const catalog = loadCatalog(root);
   const template = catalog.templates.find((item) => item.id === id);
   if (!template) throw new Error(`Unknown template: ${id}`);
-  await preview?.stop();
-  preview = null;
-  previewError = null;
+  await stopPreview();
   // The author's content wins; the template's sample only fills what it needs.
-  const fills = (await readSample(id))
-    ? [path.join(root, "src/templates", id, "sample.json")]
+  const fills = readTemplateSample(root, id)
+    ? [templateSamplePath(root, id)]
     : [];
   const started = await startPreview({ template: id, fills, quiet: true });
   preview = Object.assign(started, { isReady: false });
@@ -177,11 +226,11 @@ function send(response, status, body, type = "application/json") {
   );
 }
 
-async function readBody(request) {
+async function readBody(request, limit = 10_000) {
   let text = "";
   for await (const chunk of request) {
     text += chunk;
-    if (text.length > 10_000) throw new Error("Request too large");
+    if (text.length > limit) throw new Error("Request too large");
   }
   return text ? JSON.parse(text) : {};
 }
@@ -232,6 +281,8 @@ const server = http.createServer(async (request, response) => {
       }
       if (url.pathname === "/api/state")
         return send(response, 200, await state());
+      if (url.pathname === "/api/content")
+        return send(response, 200, await content());
       return send(response, 404, { error: "Not found" });
     }
     if (request.method !== "POST")
@@ -241,11 +292,17 @@ const server = http.createServer(async (request, response) => {
       request.headers["x-studio-token"] !== token
     )
       return send(response, 403, { error: "Forbidden" });
+    const block = url.pathname.match(
+      /^\/api\/content\/([A-Za-z][A-Za-z0-9]*)$/,
+    );
+    if (block) {
+      // A whole block, such as projects, can be far larger than an action.
+      await saveBlock(block[1], await readBody(request, 1_000_000));
+      return send(response, 200, await content());
+    }
     const body = await readBody(request);
     if (url.pathname === "/api/preview/stop") {
-      await preview?.stop();
-      preview = null;
-      previewError = null;
+      await exclusive(stopPreview);
       return send(response, 200, await state());
     }
     const action = url.pathname.match(
@@ -255,7 +312,8 @@ const server = http.createServer(async (request, response) => {
     const [, kind, id, verb] = action;
     if (kind === "template" && verb === "use")
       await useTemplate(id, { withSample: body.withSample === true });
-    else if (kind === "template" && verb === "preview") await openPreview(id);
+    else if (kind === "template" && verb === "preview")
+      await exclusive(() => openPreview(id));
     else if (kind === "plugin" && (verb === "enable" || verb === "disable"))
       await setPlugin(id, verb === "enable");
     else return send(response, 404, { error: "Not found" });
@@ -265,15 +323,23 @@ const server = http.createServer(async (request, response) => {
   }
 });
 
+server.on("error", (error) => {
+  console.error(
+    error.code === "EADDRINUSE"
+      ? `Port ${port} is already in use (another Studio?). Choose another: npm run studio -- --port ${port + 1}`
+      : `Studio could not start: ${error.message}`,
+  );
+  process.exit(1);
+});
 server.listen(port, "127.0.0.1", () => {
   console.log(
-    `FolioWeave Studio: ${origin}\nChanges to the template or plugins take effect after restarting npm run dev.\nStop with Ctrl+C.`,
+    `FolioWeave Studio: ${origin}\nContent edits reach a running npm run dev on their own; a new template or plugin needs a restart.\nStop with Ctrl+C.`,
   );
 });
 
 const shutdown = async () => {
   server.close();
-  await preview?.stop().catch(() => {});
+  await exclusive(stopPreview).catch(() => {});
   process.exit(0);
 };
 process.on("SIGINT", shutdown);

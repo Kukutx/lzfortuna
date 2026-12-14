@@ -1,1 +1,1 @@
-export { homeContent } from "@/portfolio";
+export { homeContent } from "@/site";

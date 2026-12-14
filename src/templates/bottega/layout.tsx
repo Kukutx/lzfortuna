@@ -1,21 +1,13 @@
 import type { CSSProperties } from "react";
-import type { TemplateContext, TemplateModule } from "@/core/contracts";
+import type { TemplateContext, TemplateModule } from "@/extension";
+import { PluginFont } from "@/components/system/plugin-font";
 import { serializeJsonLd } from "@/lib/json-ld";
 import styles from "./bottega.module.css";
 import { sans, sansExtended, serif, serifExtended } from "./fonts";
-import { DAYS } from "./hours";
+import { DAYS, SCHEMA_DAYS } from "@/lib/opening-hours/days";
 import { external, mapsUrl, shopOf } from "./shop";
 import "./host.css";
 
-const SCHEMA_DAYS = [
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-  "Sunday",
-];
 const absolute = (origin: string, href: string) =>
   href.startsWith("/") ? `${origin}${href}` : href;
 const https = (links: readonly { href: string }[] = []) =>
@@ -110,6 +102,7 @@ const Layout: TemplateModule["Layout"] = ({ children, context, slots }) => {
         className={`${sans.variable} ${serif.variable} ${sansExtended.variable} ${serifExtended.variable} ${styles.shell}`}
         data-bar={bar.length ? "" : undefined}
       >
+        <PluginFont template="bottega" family={sans.style.fontFamily} />
         <a href="#content" className={styles.skip}>
           {shop.copy.skipToContent}
         </a>
@@ -141,6 +134,7 @@ const Layout: TemplateModule["Layout"] = ({ children, context, slots }) => {
             ))}
           </nav>
         )}
+        {slots.languages}
         {slots.footer}
       </div>
       {slots.floating}
