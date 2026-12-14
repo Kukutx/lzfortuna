@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## FolioWeave profile safety
 
-- `portfolio.json` is author-owned on `personal`. Never copy `governance/demo-portfolio.json` over it, even temporarily.
+- `site.json` is author-owned on `personal`. Never copy `governance/demo-site.json` over it, even temporarily.
 - Never use `git checkout`, `git restore`, file copy, or scripted replacement on author-owned profile/assets merely to run Demo or QA checks.
 - Use the existing sandboxed profile QA (`npm run qa:profiles`, `npm run qa:visual-fixtures`) for alternate-profile verification.
 - Reusable app/schema/scripts/QA/docs changes must flow through `develop` -> `main` before `personal` is updated. `npm run qa:boundary` verifies that the personal tree differs from `main` only in profile-owned paths.
@@ -23,7 +23,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Step-by-step procedures live in `.claude/skills/<name>/SKILL.md`:
 
-- `portfolio-content`: change what the profile shows, rebuild, check and recapture the baselines that changed.
+- `site-content`: change what the profile shows, rebuild, check and recapture the baselines that changed.
 - `resume`: change the resume, rebuild it and archive its dated copies.
 - `ship-shared-change`: take a reusable change through `develop` and `main` to `personal`.
 

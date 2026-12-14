@@ -213,8 +213,10 @@ export function qrModules(text: string): boolean[][] {
   return m;
 }
 
+export type QrData = { d: string; size: number };
+
 /** The dark modules as one SVG path in module units. */
-export function qrPath(text: string) {
+export function qrPath(text: string): QrData {
   const m = qrModules(text);
   let d = "";
   m.forEach((row, y) => {

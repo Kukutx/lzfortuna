@@ -1,0 +1,7 @@
+{
+  "hsts": {
+    "maxAge": 63072000,
+    "includeSubDomains": false,
+    "preload": false
+  }
+}

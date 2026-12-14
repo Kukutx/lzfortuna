@@ -93,7 +93,12 @@ function PreviewLayer({ apiRef }: { apiRef: { current: PreviewApi | null } }) {
         // the frosted pane holds until the picture is ready (at least a beat, as recorded)
         const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const t0 = performance.now();
+        // the same candidate the card's <img> picks, so the picture is not fetched twice
         const im = new Image();
+        if (q.srcSet) {
+          im.sizes = q.sizes ?? "";
+          im.srcset = q.srcSet;
+        }
         im.src = q.src;
         const ready = () => {
           if (current.p !== q) return;
@@ -128,7 +133,7 @@ function PreviewLayer({ apiRef }: { apiRef: { current: PreviewApi | null } }) {
         <div className={s.previewCard} style={{ height: height(p) }}>
           <div className={s.wallpaper} />
           <div className={s.previewShot} style={{ width: shot.w, height: shot.h }}>
-            <img src={p.src} alt="" />
+            <img src={p.src} srcSet={p.srcSet} sizes={p.sizes} alt="" />
           </div>
         </div>
       )}

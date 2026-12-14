@@ -29,15 +29,11 @@
 }
 
 .page {
-  --grey: #868686;
-  --dark: #1a1a1a;
-  --label: #b2b2b2;
-  --blue: #1a9cf0;
   --ease: cubic-bezier(0.6, 0, 0.2, 1);
   --spring: cubic-bezier(0.3, 1.25, 0.5, 1);
   min-height: 100vh;
-  background: #fff;
-  color: var(--grey);
+  background: var(--st-bg);
+  color: var(--st-text);
   font-family: var(--f-body), system-ui, sans-serif;
   font-size: 15px;
   line-height: 23px;
@@ -53,8 +49,12 @@
   display: block;
 }
 .page :focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--st-focus);
   outline-offset: 2px;
+}
+/* a focused link without corners of its own gets softly rounded ones; anything with its own radius
+   (the avatar, the buttons) keeps it instead of snapping to 4 px while focused */
+:where(.page a):focus-visible {
   border-radius: 4px;
 }
 .srOnly {
@@ -77,22 +77,33 @@
 .nav {
   display: flex;
   justify-content: space-between;
+  gap: 16px;
   padding-top: 38px;
   font:
     11px/16px var(--f-mono),
     monospace;
   letter-spacing: 0.6px;
-  color: #8e8e8e;
+  color: var(--st-muted);
 }
 .navLinks {
   display: flex;
-  gap: 11px;
+  /* longer labels (another language) wrap onto a second line instead of running off a phone */
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 11px;
 }
 .navLinks a {
   transition: color 0.2s;
 }
+/* small links reach a 24 px hit area without moving their text */
+.navLinks a,
+.nav > a,
+.page .photoFoot a {
+  padding-block: 4px;
+  margin-block: -4px;
+}
 .navLinks a:hover {
-  color: var(--dark);
+  color: var(--st-ink);
 }
 
 /* ---------------------------------------------------------------- hero
@@ -133,7 +144,7 @@
   height: 100%;
   object-fit: cover;
   border-radius: inherit;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 0 0 1px var(--st-edge);
   transition: transform 0.3s var(--ease);
 }
 .hero[data-hover="true"] .face {
@@ -158,7 +169,7 @@
   font-size: 15px;
   font-weight: 400;
   line-height: 20px;
-  color: var(--dark);
+  color: var(--st-ink);
 }
 .idText p {
   margin: 5px 0 0;
@@ -207,7 +218,7 @@
 .page .strong {
   display: inline-flex;
   align-items: center;
-  color: var(--dark);
+  color: var(--st-ink);
 }
 .inlineLogo {
   margin: 0 2px 0 6px;
@@ -227,7 +238,7 @@
     400 11px/16px var(--f-mono),
     monospace;
   letter-spacing: 0.6px;
-  color: var(--label);
+  color: var(--st-muted);
 }
 .text {
   margin: 0;
@@ -255,7 +266,7 @@
     11px/23px var(--f-mono),
     monospace;
   letter-spacing: 0.6px;
-  color: var(--label);
+  color: var(--st-muted);
 }
 .expBody {
   display: block;
@@ -265,42 +276,47 @@
   display: flex;
   align-items: center;
   margin: 0 0 3px;
-  color: var(--dark);
+  color: var(--st-ink);
 }
 .expBody .text {
   display: block;
-}
-.coLogo {
-  margin: 0 6px 0 7px;
-  border-radius: 5px;
 }
 
 /* stuff I do: a word lights up when its card in the fan is hovered and stays lit until another one is */
 .stuff {
   margin: -5px 0 0;
 }
-.stuffLine {
-  display: block;
-}
 .word {
   transition: color 0.3s ease-out 0.12s;
 }
 .word[data-lit="true"] {
-  color: var(--dark);
+  color: var(--st-ink);
   transition: none;
 }
 
-/* the fan of work */
+/* the fan of work. Wider than the column; where the window is narrower than the fan (plus 4 px each
+   side) it scales by k = (100vw - 8px) / span, written as tan(atan2()) because CSS cannot yet divide
+   one length by another, and stays centred. The geometry comes from work.tsx. */
 .fanBox {
+  --k: min(1, tan(atan2(100vw - 8px, var(--span))));
   position: relative;
+  height: min(var(--h), calc((var(--h) + 6px) * var(--k) + 8px));
   margin-top: 62px;
 }
 .fanInner {
   position: absolute;
-  left: 0;
+  left: 50%;
   top: 0;
   width: 580px;
   transform-origin: 0 0;
+  transform: translate(
+      calc(
+        clamp(0px, (100vw - 8px - var(--span)) / 2, var(--recorded)) -
+          var(--mid) * var(--k)
+      ),
+      calc(var(--dy) * var(--k) * -1)
+    )
+    scale(var(--k));
 }
 .stack {
   position: relative;
@@ -308,7 +324,7 @@
 }
 .slot {
   position: absolute;
-  left: 0;
+  left: 50%;
   top: 0;
   outline: none;
   transition: translate 0.2s ease;
@@ -324,10 +340,10 @@
   max-width: none;
   transform-origin: 0 0;
   border-radius: 6px;
-  background: #f4f4f4;
+  background: var(--st-surface-2);
 }
 .slot:focus-visible .fanCard {
-  outline: 3px solid var(--blue);
+  outline: 3px solid var(--st-focus);
   outline-offset: 2px;
 }
 
@@ -358,11 +374,11 @@
   z-index: 3;
   padding: 3px 8px;
   border-radius: 6px;
-  background: #fff;
+  background: var(--st-raised);
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.03),
-    0 2px 8px rgba(0, 0, 0, 0.08);
-  color: #222;
+    0 0 0 1px var(--st-edge),
+    0 2px 8px var(--st-shadow);
+  color: var(--st-ink);
   font-size: 12px;
   line-height: 16px;
   white-space: nowrap;
@@ -392,7 +408,7 @@
   position: absolute;
   inset: 0 calc(50% - 50vw);
   z-index: -1;
-  background: #f8f8f8;
+  background: var(--st-surface);
   opacity: 0;
   transition: opacity 0.2s;
 }
@@ -426,7 +442,7 @@
 .ventureText b {
   display: block;
   font-weight: 400;
-  color: var(--dark);
+  color: var(--st-ink);
 }
 .ventureText small {
   display: block;
@@ -434,7 +450,7 @@
 }
 .arrow {
   flex: none;
-  color: #8a8a8a;
+  color: var(--st-muted);
 }
 
 .writingSection {
@@ -449,12 +465,12 @@
 .post .when {
   font-size: 12px;
   line-height: 38px;
-  color: #8c8c8c;
+  color: var(--st-muted);
 }
 .postTitle {
   flex: 1;
   min-width: 0;
-  color: var(--dark);
+  color: var(--st-ink);
 }
 .mins {
   display: flex;
@@ -463,7 +479,7 @@
   font:
     12px/1 var(--f-mono),
     monospace;
-  color: #8a8a8a;
+  color: var(--st-muted);
   white-space: nowrap;
 }
 
@@ -477,7 +493,7 @@
   margin-top: 16px;
   padding: 6px 6px 4px;
   border-radius: 10px;
-  background: #fbfbfb;
+  background: var(--st-surface);
 }
 .track {
   display: flex;
@@ -485,16 +501,16 @@
   gap: 14px;
   padding: 7px;
   border-radius: 8px;
-  background: #f3f3f3;
+  background: var(--st-surface-2);
   transition: background 0.2s;
 }
 .spotify:hover .track {
-  background: #efefef;
+  background: color-mix(in srgb, var(--st-surface-2), var(--st-ink) 4%);
 }
 .track b {
   display: block;
   font-weight: 400;
-  color: var(--dark);
+  color: var(--st-ink);
 }
 .track small {
   display: block;
@@ -512,7 +528,7 @@
   padding: 6px 2px 0;
   font-size: 12px;
   line-height: 18px;
-  color: #8a8a8a;
+  color: var(--st-muted);
 }
 .spotFoot span {
   display: flex;
@@ -520,19 +536,24 @@
   gap: 5px;
 }
 .spotFoot svg {
-  color: #9a9a9a;
+  color: var(--st-muted);
 }
+/* the prints: a little wider than the column (650 px with their tilt); on a narrower window the strip
+   scales to fit, centred, in CSS like the fan */
 .photosBox {
+  --k: min(1, tan(atan2(100vw - 8px, 650px)));
   position: relative;
+  height: calc(247px * var(--k));
   margin-top: 40px;
 }
 .photos {
   position: absolute;
-  left: 0;
+  left: 50%;
   top: 0;
   width: 580px;
   height: 247px;
   transform-origin: 0 0;
+  transform: translateX(calc(-290px * var(--k))) scale(var(--k));
 }
 .photos figure {
   position: absolute;
@@ -543,7 +564,7 @@
   margin: 0;
   padding: 4px;
   border-radius: 8px;
-  background: #fff;
+  background: var(--st-paper);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.13);
   transform: translateY(var(--y)) rotate(var(--r));
   transition:
@@ -568,7 +589,7 @@
   margin-top: 22px;
   font-size: 12px;
   line-height: 18px;
-  color: #8a8a8a;
+  color: var(--st-muted);
 }
 .photoFoot span,
 .photoFoot a {
@@ -577,10 +598,10 @@
   gap: 5px;
 }
 .photoFoot svg {
-  color: #9a9a9a;
+  color: var(--st-muted);
 }
 .page .photoFoot a:hover {
-  color: var(--dark);
+  color: var(--st-ink);
 }
 
 /* ---------------------------------------------------------------- the contact conversation */
@@ -607,16 +628,16 @@
   display: inline-block;
   padding: 5.5px 11px;
   border-radius: 10px;
-  background: var(--blue);
-  color: #fff;
+  background: var(--st-bubble);
+  color: var(--st-on-bubble);
 }
 .them > span,
 .card {
   display: inline-block;
   padding: 5.5px 11px;
   border-radius: 10px;
-  background: #f8f8f8;
-  color: var(--dark);
+  background: var(--st-surface);
+  color: var(--st-ink);
 }
 .card {
   width: 290px;
@@ -636,11 +657,11 @@
   margin-top: 8px;
   border: 0;
   border-radius: 6px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  background: var(--st-raised);
+  box-shadow: 0 1px 2px var(--st-shadow);
   font: inherit;
   font-size: 14px;
-  color: var(--dark);
+  color: var(--st-ink);
   cursor: pointer;
   transition:
     background 0.2s,
@@ -648,14 +669,13 @@
     transform 0.1s;
 }
 .page .action:hover {
-  background: #fdfdfd;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 6px var(--st-shadow);
 }
 .page .action:active {
   transform: scale(0.98);
 }
 .page .action svg {
-  color: #8a8a8a;
+  color: var(--st-muted);
 }
 /* copy / submit confirmation: the icon turns into a check for a moment */
 .swap {
@@ -681,7 +701,7 @@
 .page .action[data-done="true"] .iconB {
   opacity: 1;
   transform: none;
-  color: #2a9d4b;
+  color: var(--st-success);
 }
 .swap[data-solo="true"] {
   width: 0;
@@ -709,21 +729,28 @@
   width: 100%;
   border: 0;
   border-radius: 6px;
-  background: #f2f2f2;
+  background: var(--st-surface-2);
   padding: 9px 10px;
   font: inherit;
   font-size: 14px;
-  color: var(--dark);
+  color: var(--st-ink);
   outline: none;
   transition: box-shadow 0.2s;
 }
 .form input::placeholder,
 .form textarea::placeholder {
-  color: #9a9a9a;
+  color: var(--st-text);
+  opacity: 1;
 }
+/* a field shows one ring while focused: its own, not the page's outline around it as well */
 .form input:focus,
 .form textarea:focus {
-  box-shadow: 0 0 0 1.5px var(--blue);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--st-focus);
+}
+/* once the visitor has left a field invalid (or tried to send), it is ringed until it is right */
+.form :user-invalid {
+  box-shadow: 0 0 0 1.5px var(--st-danger);
 }
 .form textarea {
   display: block;
@@ -745,7 +772,7 @@
 }
 .sig path {
   fill: none;
-  stroke: #111;
+  stroke: var(--st-ink);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 1;
@@ -768,11 +795,11 @@
 }
 .note {
   margin-top: 32px;
-  color: #9a9a9a;
+  color: var(--st-muted);
 }
 .quote {
   margin-top: 6px;
-  color: var(--dark);
+  color: var(--st-ink);
 }
 .foot {
   display: flex;
@@ -783,7 +810,7 @@
     11px/1 var(--f-mono),
     monospace;
   letter-spacing: 0.8px;
-  color: #8a8a8a;
+  color: var(--st-muted);
 }
 .foot span {
   display: flex;
@@ -942,18 +969,25 @@
   margin: 26px 0 23px;
 }
 .payStack {
+  --cs-bg: var(--st-stack-bg);
+  --paper: var(--st-stack-glass);
+  --cs-glass: var(--st-stack-veil);
+  --cs-halo: var(--st-stack-halo);
+  --cs-edge: var(--st-edge);
+  --accent: var(--st-focus);
   border-radius: 10px;
 }
-/* the stamps' mono is the page's mono */
-.stampsBox {
-  --stamps-mono: var(--f-mono);
-}
 
-/* the artwork under the photos: the pocket of prints, then the stamps (a little wider than the column) */
+/* the artwork under the photos: the pocket of prints, then the stamps (a little wider than the column).
+   The artwork keeps its own paper and ink in both schemes, takes the page's focus ring, and the stamps
+   print in the page's mono. */
 .pocketBox {
+  --accent: var(--st-focus);
   margin-top: 34px;
 }
 .stampsBox {
+  --stamps-mono: var(--f-mono);
+  --accent: var(--st-focus);
   width: min(800px, calc(100vw - 32px));
   margin: 10px 0 0 calc(50% - min(400px, 50vw - 16px));
 }
@@ -991,7 +1025,7 @@
 }
 .story [data-tone="strong"],
 .story [data-tone="highlight"] {
-  color: var(--dark);
+  color: var(--st-ink);
 }
 .expRow .expTitle {
   overflow-wrap: anywhere;
@@ -1030,8 +1064,8 @@
 .initial {
   display: grid;
   place-items: center;
-  background: #f3f3f3;
-  color: var(--dark);
+  background: var(--st-surface-2);
+  color: var(--st-ink);
   font-size: 16px;
 }
 .ventureText b,
@@ -1059,8 +1093,9 @@
   padding-right: 8px;
 }
 @media (max-width: 640px) {
+  /* a title that wraps keeps air above and below, so two rows never touch */
   .post .postTitle {
-    padding-block: 0;
+    padding-block: 8px;
   }
   /* a short stack line keeps the desktop spacing instead of spreading across the phone */
   .tools[data-few="true"] {
@@ -1082,15 +1117,23 @@
 .hold {
   display: block;
 }
+/* a control that needs the script: hidden without it (see NoScriptHolds); a button, laid out as one */
+.scripted {
+  display: flex;
+}
 
 /* the footer name in capitals, as the original sets it */
 .foot > span:first-child {
   text-transform: uppercase;
 }
 
-/* the ending: the quote's author, in the note's grey */
+/* the ending: balanced lines; the author, in the note's grey, moves to the next line as one piece */
+.quote {
+  text-wrap: balance;
+}
 .quoteBy {
-  color: #9a9a9a;
+  display: inline-block;
+  color: var(--st-muted);
 }
 
 @media (max-width: 640px) {

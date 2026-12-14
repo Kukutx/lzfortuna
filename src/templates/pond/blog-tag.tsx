@@ -1,4 +1,4 @@
-import type { TemplateModule } from "@/core/contracts";
+import type { TemplateModule } from "@/extension";
 import { PostList, Topics } from "./blog";
 import { Shell } from "./shell";
 import s from "./pond.module.css";

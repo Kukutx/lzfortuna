@@ -1,6 +1,9 @@
+import { siteLanguage, type SiteLanguage } from "@/lib/site-language";
+
 /** Interface wording around the shop's own content. Italian is the original
- * site's text; English follows the same plain, friendly register. The site
- * locale picks one, and the author's `labels` option overrides any entry. */
+ * site's text; English and Chinese follow the same plain, friendly register.
+ * The site locale picks one, and the author's `labels` option overrides any
+ * entry. */
 const it = {
   skipToContent: "Vai al contenuto",
   mainNavigation: "Navigazione principale",
@@ -185,10 +188,95 @@ const en: BottegaCopy = {
   backToTop: "Back to top ↑",
 };
 
+const zh: BottegaCopy = {
+  skipToContent: "跳到正文",
+  mainNavigation: "主导航",
+  mobileNavigation: "手机导航",
+  footerNavigation: "页脚导航",
+  quickContact: "快速联系",
+  openMenu: "打开菜单",
+  closeMenu: "关闭菜单",
+  topOfPage: "回到页首",
+  backToHomeLabel: "返回首页",
+  navServices: "服务",
+  navStores: "门店",
+  navServicesPage: "价目",
+  navCatalogPage: "商品",
+  navContact: "联系我们",
+  navWriting: "动态",
+  whatsapp: "WhatsApp",
+  whatsappCta: "WhatsApp 联系我们",
+  call: "致电",
+  email: "发邮件",
+  whereLink: "门店地址与营业时间 ↓",
+  quickTitle: "有什么可以帮您？",
+  quickIntro: "点一项即可打开 WhatsApp，消息已经写好开头，补充后发送就行。",
+  quickCta: "用 WhatsApp 发送 →",
+  servicesTitle: "我们的服务",
+  catalogLink: "看看店里有什么 →",
+  servicesLink: "查看价目 →",
+  storesTitle: "门店位置",
+  storesIntro: "",
+  findHere: "店内商品",
+  hours: "营业时间",
+  address: "地址",
+  phone: "电话",
+  addressPending: "地址可来电询问",
+  mapName: "在 Google 地图上搜索：“{name}”",
+  statusOpen: "营业中 · {time} 打烊",
+  statusOpensLater: "休息中 · {time} 开门",
+  statusReopens: "休息中 · {day} {time} 开门",
+  statusClosedToday: "今日休息 · {day} {time} 开门",
+  tomorrow: "明天",
+  directions: "路线",
+  inquire: "咨询",
+  inquireMessage: "您好，我想咨询{city}店：",
+  contactTitle: "联系我们",
+  contactText:
+    "有问题、想找某件商品，或想到店看看？用 WhatsApp 给我们留言或直接来电，由我们亲自回复。",
+  follow: "也可以关注",
+  phoneAndWhatsapp: "电话和 WhatsApp：",
+  phoneOnly: "电话：",
+  whatsappOnly: "WhatsApp：",
+  backHome: "← 首页",
+  backHomeFooter: "← 返回首页",
+  catalogEyebrow: "店内商品",
+  categoriesEyebrow: "能买到什么",
+  categoriesTitle: "商品分类",
+  categoriesIntro: "这里是店内商品的概览。货品会随时间调整，想找具体商品请直接问我们。",
+  catalogCtaTitle: "在找特定的商品？",
+  catalogCtaText: "来电或留言，我们告诉您店里有没有货。本店不接网上订单。",
+  askAvailability: "问问有没有货",
+  availabilityMessage: "您好，我想问一下有没有：",
+  servicesEyebrow: "服务",
+  askPrice: "用 WhatsApp 询价",
+  priceMessage: "您好，我想问一下这件活的价格：",
+  stepsTitle: "流程",
+  whichStore: "哪家门店？",
+  priceListEyebrow: "价目表",
+  priceListTitle: "参考价格",
+  priceListAside: "最终价格在看过实物后确认。",
+  priceNoteLabel: "关于价格：",
+  priceNote: "以上为参考价，实际费用会因材料和工作量有所不同。开始之前我们一定先告诉您价格。",
+  servicesCtaTitle: "有东西需要修改或修补？",
+  servicesCtaText: "告诉我们您的需求。咨询和预约请直接联系我们，无需填表，也不接网上订单。",
+  notFoundEyebrow: "404 错误",
+  notFoundTitle: "找不到这个页面",
+  notFoundText: "地址可能已经变了。请返回首页，或用 WhatsApp 联系我们。",
+  notFoundHome: "返回首页",
+  allArticles: "全部文章",
+  allTopics: "全部",
+  articleTopics: "话题",
+  noArticles: "暂无文章。",
+  minRead: "分钟阅读",
+  onThisPage: "本页目录",
+  backToTop: "回到顶部 ↑",
+};
+
 export type QuickAction = { title: string; detail: string; message: string };
 export type Step = { title: string; detail: string };
 
-const quickActions: Record<"it" | "en", { availability: QuickAction; price: QuickAction; visit: QuickAction }> = {
+const quickActions: Record<SiteLanguage, { availability: QuickAction; price: QuickAction; visit: QuickAction }> = {
   it: {
     availability: {
       title: "Avete questo articolo?",
@@ -223,9 +311,26 @@ const quickActions: Record<"it" | "en", { availability: QuickAction; price: Quic
       message: "Hello, I’d like to come to the shop to ",
     },
   },
+  zh: {
+    availability: {
+      title: "有这件商品吗？",
+      detail: "问问某件商品有没有货，也可以发照片。",
+      message: "您好，我想问一下有没有：",
+    },
+    price: {
+      title: "修改一件衣物要多少钱？",
+      detail: "描述一下要做的活，或发一张衣物的照片。",
+      message: "您好，我想问一下这件活的价格：",
+    },
+    visit: {
+      title: "我想到店",
+      detail: "约个时间试穿、取件或送件。",
+      message: "您好，我想到店",
+    },
+  },
 };
 
-const steps: Record<"it" | "en", Step[]> = {
+const steps: Record<SiteLanguage, Step[]> = {
   it: [
     {
       title: "Portaci il capo",
@@ -258,6 +363,20 @@ const steps: Record<"it" | "en", Step[]> = {
       detail: "We let you know when it is ready: come by the shop and collect it.",
     },
   ],
+  zh: [
+    {
+      title: "把衣物带来",
+      detail: "直接到店，或先用 WhatsApp 发张照片，说说想怎么改。",
+    },
+    {
+      title: "告诉您价格和时间",
+      detail: "我们一起看过衣物，开工前先确认价格。",
+    },
+    {
+      title: "取回改好的衣物",
+      detail: "做好后我们通知您，到店取件即可。",
+    },
+  ],
 };
 
 export type BottegaOptions = {
@@ -270,12 +389,11 @@ export type BottegaOptions = {
   servicesPath?: string;
 };
 
-const language = (locale: string) =>
-  locale.toLowerCase().startsWith("it") ? "it" : "en";
+const language = siteLanguage;
+const COPY: Record<SiteLanguage, BottegaCopy> = { it, en, zh };
 
 export function bottegaCopy(locale: string, labels?: Partial<BottegaCopy>): BottegaCopy {
-  const base = language(locale) === "it" ? it : en;
-  return { ...base, ...labels };
+  return { ...COPY[language(locale)], ...labels };
 }
 
 /** Default help entries; the repair-price one only when there is a price list. */

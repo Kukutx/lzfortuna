@@ -4,17 +4,41 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Camera as CameraIcon, Download } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { siteConfig } from "@/config/site";
 import { useManagedTimeouts } from "@/hooks/use-managed-timeouts";
+import type { MediaMessages } from "./messages";
 
 // Saved photos are named after the site owner, not after the starter's demo.
-const downloadPrefix = `clickedby${siteConfig.identity.initials.toLowerCase().replace(/[^a-z0-9]/g, "") || "me"}`;
+const downloadPrefix = (initials: string) =>
+  `clickedby${initials.toLowerCase().replace(/[^a-z0-9]/g, "") || "me"}`;
 
-export function InstaxCamera({ onPrint }: { onPrint?: () => void }) {
+/** The caption a print carries: when it was taken, in the visitor's locale. */
+function printCaption(at: Date) {
+  const date = at.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  const time = at.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return `${date} • ${time}`;
+}
+
+export function InstaxCamera({
+  initials,
+  messages,
+  onPrint,
+}: {
+  /** The author's initials, which name the saved photos. */
+  initials: string;
+  messages: MediaMessages;
+  onPrint?: () => void;
+}) {
   const video = useRef<HTMLVideoElement>(null),
     canvas = useRef<HTMLCanvasElement>(null);
   const [streaming, setStreaming] = useState(false),
-    [captured, setCaptured] = useState<string | null>(null),
+    [captured, setCaptured] = useState<{ src: string; at: Date } | null>(null),
     [printing, setPrinting] = useState(false),
     [flash, setFlash] = useState(false);
   const { scheduleTimeout } = useManagedTimeouts();
@@ -24,7 +48,15 @@ export function InstaxCamera({ onPrint }: { onPrint?: () => void }) {
     if (video.current) video.current.srcObject = null;
     if (updateState) setStreaming(false);
   }, []);
-  useEffect(() => () => stop(false), [stop]);
+  // The permission prompt can outlast the component; nothing is reported then.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      stop(false);
+    };
+  }, [stop]);
   const start = async () => {
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("unsupported");
@@ -43,7 +75,7 @@ export function InstaxCamera({ onPrint }: { onPrint?: () => void }) {
           facingMode: "user",
         },
       });
-      if (!video.current) {
+      if (!mounted.current || !video.current) {
         s.getTracks().forEach((track) => track.stop());
         throw new Error("camera video element unavailable");
       }
@@ -51,17 +83,18 @@ export function InstaxCamera({ onPrint }: { onPrint?: () => void }) {
       video.current.setAttribute("playsinline", "true");
       await video.current.play();
     } catch (error) {
+      if (!mounted.current) return;
       const e = error as DOMException;
-      let text = "Unable to access camera. ";
-      if (e.name === "NotAllowedError" || e.name === "PermissionDeniedError")
-        text += "Please allow camera permissions in your browser settings.";
-      else if (e.name === "NotFoundError" || e.name === "DevicesNotFoundError")
-        text += "No camera found on this device.";
-      else if (e.name === "NotReadableError" || e.name === "TrackStartError")
-        text += "Camera is already in use by another application.";
-      else text += "Please check your browser settings and try again.";
+      const reason =
+        e.name === "NotAllowedError" || e.name === "PermissionDeniedError"
+          ? messages.cameraPermission
+          : e.name === "NotFoundError" || e.name === "DevicesNotFoundError"
+            ? messages.cameraMissing
+            : e.name === "NotReadableError" || e.name === "TrackStartError"
+              ? messages.cameraBusy
+              : messages.cameraCheck;
       stop();
-      alert(text);
+      alert(`${messages.cameraUnavailable} ${reason}`);
     }
   };
   const shoot = () => {
@@ -79,8 +112,10 @@ export function InstaxCamera({ onPrint }: { onPrint?: () => void }) {
     c.height = size;
     g.drawImage(v, sx, sy, size, size, 0, 0, size, size);
     const data = c.toDataURL("image/webp");
+    // Taken once: the print and the download show the same moment.
+    const at = new Date();
     scheduleTimeout(() => {
-      setCaptured(data);
+      setCaptured({ src: data, at });
       stop();
       setPrinting(true);
       onPrint?.();
@@ -104,23 +139,13 @@ export function InstaxCamera({ onPrint }: { onPrint?: () => void }) {
       g.font = '24px "Caveat Portfolio", cursive';
       g.fillStyle = "#333";
       g.textAlign = "center";
-      const d = new Date(),
-        date = d.toLocaleDateString(undefined, {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        }),
-        time = d.toLocaleTimeString(undefined, {
-          hour: "2-digit",
-          minute: "2-digit",
-        });
-      g.fillText(`${date} • ${time}`, w / 2, h - 50);
+      g.fillText(printCaption(captured.at), w / 2, h - 50);
       const a = document.createElement("a");
-      a.download = `${downloadPrefix}-${Date.now()}.webp`;
+      a.download = `${downloadPrefix(initials)}-${captured.at.getTime()}.webp`;
       a.href = out.toDataURL("image/webp");
       a.click();
     };
-    img.src = captured;
+    img.src = captured.src;
   };
   const keyboard = (e: React.KeyboardEvent) => {
     if ((e.key === "Enter" || e.key === " ") && !streaming && !captured) {
@@ -154,10 +179,7 @@ export function InstaxCamera({ onPrint }: { onPrint?: () => void }) {
               />,
               document.body,
             )}
-          <div
-            className="camera"
-            aria-label="Photorealistic illustration of a Polaroid camera"
-          >
+          <div className="camera" role="group" aria-label={messages.camera}>
             <div className="top">
               <div className="flash" />
               <div className="timer" />
@@ -168,13 +190,18 @@ export function InstaxCamera({ onPrint }: { onPrint?: () => void }) {
                 onKeyDown={keyboard}
                 role={!streaming && !captured ? "button" : undefined}
                 tabIndex={!streaming && !captured ? 0 : -1}
-                aria-label="Start camera"
+                // Starts with the words on the lens (WCAG 2.5.3).
+                aria-label={
+                  !streaming && !captured
+                    ? messages.startCamera
+                    : undefined
+                }
               >
                 <div className="glass">
                   {!streaming && !captured && (
                     <div className="lens-label">
                       <CameraIcon size={30} color="#e5e5e5" strokeWidth={1.5} />
-                      <span>TAP LENS</span>
+                      <span>{messages.tapLens}</span>
                     </div>
                   )}
                   {streaming && (
@@ -186,7 +213,11 @@ export function InstaxCamera({ onPrint }: { onPrint?: () => void }) {
                     />
                   )}
                   {captured && !streaming && (
-                    <img src={captured} alt="Captured" className="lens-media" />
+                    <img
+                      src={captured.src}
+                      alt={messages.captured}
+                      className="lens-media"
+                    />
                   )}
                 </div>
               </div>
@@ -195,9 +226,9 @@ export function InstaxCamera({ onPrint }: { onPrint?: () => void }) {
                 className={`shutter ${streaming ? "" : "disabled"}`}
                 onClick={shoot}
                 disabled={!streaming}
-                aria-label="Take photo"
+                aria-label={messages.takePhoto}
               >
-                <span className="shutter-label">Click</span>
+                <span className="shutter-label">{messages.shutter}</span>
               </button>
               <div className="viewfinder">
                 <div className="glass">
@@ -220,7 +251,11 @@ export function InstaxCamera({ onPrint }: { onPrint?: () => void }) {
               <div className="instax-print-track">
                 <AnimatePresence>
                   {captured && (
-                    <PrintedPhoto captured={captured} printing={printing} />
+                    <PrintedPhoto
+                      captured={captured.src}
+                      at={captured.at}
+                      printing={printing}
+                    />
                   )}
                 </AnimatePresence>
               </div>
@@ -270,12 +305,13 @@ export function InstaxCamera({ onPrint }: { onPrint?: () => void }) {
 }
 function PrintedPhoto({
   captured,
+  at,
   printing,
 }: {
   captured: string;
+  at: Date;
   printing: boolean;
 }) {
-  const d = new Date();
   return (
     <motion.div
       className="printed-photo"
@@ -341,16 +377,7 @@ function PrintedPhoto({
           textAlign: "center",
         }}
       >
-        {d.toLocaleDateString(undefined, {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        })}{" "}
-        •{" "}
-        {d.toLocaleTimeString(undefined, {
-          hour: "2-digit",
-          minute: "2-digit",
-        })}
+        {printCaption(at)}
       </div>
     </motion.div>
   );

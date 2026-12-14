@@ -1,16 +1,26 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
-import { portfolioSeo } from "@/portfolio";
+import { siteSeo } from "@/site";
 
 /** Built once from the profile, so static hosts can serve it as a file. */
 export const dynamic = "force-static";
 
+/** Every extension the schema allows for an icon (`localIcon`). */
+const iconTypes: Record<string, string> = {
+  avif: "image/avif",
+  gif: "image/gif",
+  ico: "image/x-icon",
+  jpeg: "image/jpeg",
+  jpg: "image/jpeg",
+  png: "image/png",
+  svg: "image/svg+xml",
+  webp: "image/webp",
+};
+
 function mediaType(src: string) {
-  if (src.endsWith(".svg")) return "image/svg+xml";
-  if (src.endsWith(".webp")) return "image/webp";
-  if (src.endsWith(".jpg") || src.endsWith(".jpeg")) return "image/jpeg";
-  if (src.endsWith(".ico")) return "image/x-icon";
-  return "image/png";
+  return (
+    iconTypes[src.slice(src.lastIndexOf(".") + 1).toLowerCase()] ?? "image/png"
+  );
 }
 
 export default function manifest(): MetadataRoute.Manifest {
@@ -18,7 +28,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: `${identity.name} Portfolio`,
     short_name: identity.name,
-    description: portfolioSeo.description,
+    description: siteSeo.description,
     start_url: "/",
     display: "standalone",
     background_color: themeColor,

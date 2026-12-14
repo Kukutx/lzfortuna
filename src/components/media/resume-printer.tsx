@@ -3,10 +3,10 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Download, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { siteConfig } from "@/config/site";
 import { useManagedTimeouts } from "@/hooks/use-managed-timeouts";
 import { usePrefersReducedMotion } from "@/hooks/use-media-query";
-import { ResumePreview } from "./resume-preview";
+import { ResumePreview, type ResumeFiles } from "./resume-preview";
+import type { MediaMessages } from "./messages";
 
 export type ResumeState =
   | "idle"
@@ -47,9 +47,16 @@ function ResumeFileIcon({ size = 15 }: { size?: number }) {
 export function ResumePrinter({
   state,
   setState,
+  files,
+  name,
+  messages,
 }: {
   state: ResumeState;
   setState: (s: ResumeState) => void;
+  files: ResumeFiles;
+  /** The author's name, on the preview's bar. */
+  name: string;
+  messages: MediaMessages;
 }) {
   const morphing = state === "morphing";
   const printing = state === "printing";
@@ -92,8 +99,8 @@ export function ResumePrinter({
   // Hover, focus or touch warms the sheet before the click.
   const warmSheet = useCallback(() => {
     setSheetWanted(true);
-    preloadImage(siteConfig.resume.image).catch(() => {});
-  }, [preloadImage]);
+    preloadImage(files.image).catch(() => {});
+  }, [preloadImage, files.image]);
 
   useEffect(() => {
     const target = printing
@@ -151,7 +158,7 @@ export function ResumePrinter({
     event?.currentTarget.blur();
     setSheetWanted(true);
     try {
-      await preloadImage(siteConfig.resume.image);
+      await preloadImage(files.image);
     } catch {}
     starting.current = false;
     setState("morphing");
@@ -173,8 +180,8 @@ export function ResumePrinter({
   const save = () => {
     if (!ready) return;
     const anchor = document.createElement("a");
-    anchor.href = siteConfig.resume.pdf;
-    anchor.download = siteConfig.resume.downloadName;
+    anchor.href = files.pdf;
+    anchor.download = files.downloadName;
     anchor.click();
     setDownloaded(true);
     scheduleTimeout(() => {
@@ -211,14 +218,14 @@ export function ResumePrinter({
           onTouchStart={warmSheet}
           onClick={start}
           disabled={state !== "idle"}
-          aria-label={ready ? "Resume printed" : "Print resume"}
+          aria-label={ready ? messages.resumePrinted : messages.printResume}
         >
           <span className="resume-button-label">
             {printing ? (
-              "Printing..."
+              messages.printing
             ) : (
               <>
-                Resume <ResumeFileIcon size={15} />
+                {messages.resume} <ResumeFileIcon size={15} />
               </>
             )}
           </span>
@@ -236,7 +243,7 @@ export function ResumePrinter({
             }}
             role={ready ? "button" : undefined}
             tabIndex={ready ? 0 : -1}
-            aria-label={ready ? "Open the resume" : undefined}
+            aria-label={ready ? messages.openResume : undefined}
             aria-haspopup={ready ? "dialog" : undefined}
             initial={false}
             animate={
@@ -276,7 +283,7 @@ export function ResumePrinter({
           >
             {sheetWanted && (
               <img
-                src={siteConfig.resume.image}
+                src={files.image}
                 alt=""
                 draggable={false}
                 decoding="sync"
@@ -308,11 +315,11 @@ export function ResumePrinter({
             >
               {downloaded ? (
                 <>
-                  Saved <Check size={14} />
+                  {messages.saved} <Check size={14} />
                 </>
               ) : (
                 <>
-                  Download <Download size={14} />
+                  {messages.download} <Download size={14} />
                 </>
               )}
             </button>
@@ -320,7 +327,7 @@ export function ResumePrinter({
               type="button"
               className="resume-discard-button"
               onClick={close}
-              aria-label="Discard printed resume"
+              aria-label={messages.discardResume}
             >
               <X size={15} />
             </button>
@@ -330,6 +337,9 @@ export function ResumePrinter({
       <AnimatePresence>
         {previewOpen && (
           <ResumePreview
+            files={files}
+            name={name}
+            messages={messages}
             onClose={() => setPreviewOpen(false)}
             returnFocus={paperRef}
           />

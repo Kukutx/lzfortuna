@@ -2,7 +2,8 @@
    around the envelope follows the host theme. The paper's grain is a fractal noise tile
    (grain.ts).
    --envelope-paper-hi / --envelope-paper-lo  front gradient      --envelope-inside  the inside of the back
-   --envelope-ink / --envelope-ink-soft        address / date      --muted  hint      --accent  tag */
+   --envelope-ink / --envelope-ink-soft        address / date      --muted  hint      --accent  tag
+   --envelope-focus                            the keyboard focus ring (default: --accent) */
 .root {
   --env-grain: none; /* set to the grain bitmap (grain.ts) */
   position: relative;
@@ -26,6 +27,10 @@
 .isOpen .content {
   transform: none !important;
   will-change: auto;
+}
+/* focused (from script) only to keep focus in place after a keyboard opening; not a control */
+.content:focus {
+  outline: none;
 }
 .layer {
   position: absolute;
@@ -67,9 +72,16 @@
 .front > * {
   pointer-events: auto;
 }
-.front:focus-visible .face {
-  outline: 3px solid var(--accent, rgb(165, 48, 78));
-  outline-offset: 3px;
+/* (the face is clipped to its torn edge, which would clip a ring of its own) */
+.front > .control {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 2px;
+  outline: none;
+}
+.front > .control:focus-visible {
+  outline: 3px solid var(--envelope-focus, var(--accent, rgb(165, 48, 78)));
+  outline-offset: 4px;
 }
 .opened .front,
 .opened .front * {

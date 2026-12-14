@@ -1,0 +1,178 @@
+import { pickMessages } from "@/i18n/format";
+
+/**
+ * Classic's own wording, by language. The author's text comes from the
+ * profile and its translations; this is the interface around it. The home
+ * page picks one language on the server (content.ts), so the browser
+ * receives only that one.
+ */
+const en = {
+  intro: "I'm {name}",
+  sayHi: "Say hi",
+  /** The portrait card's name starts with the caption it shows. */
+  portrait: "me_0{n}.jpeg. Show next portrait, photo {n} of {total}.",
+  about: "About",
+  aboutView: "About view",
+  story: "Story",
+  /** The story view on narrow screens. */
+  storyShort: "Bio",
+  tldr: "TL;DR",
+  timeline: "Timeline",
+  personalPhotos: "Personal photos",
+  work: "Work",
+  /** Names a project's row of screenshots. */
+  projectScreens: "{name} screens",
+  zoomedPreview: "Zoomed preview",
+  photography: "Photography",
+  openPhotograph: "Open photograph {n} of {total}",
+  openMenu: "Open menu",
+  closeMenu: "Close menu",
+  mobileNavigation: "Mobile navigation",
+  backToHome: "Back to home",
+  home: "Home",
+  weather: "{city} weather",
+  weatherTemperature: "{city} weather {temperature} degrees Celsius",
+  /** The contact button cycles through these styles on hover; the first is
+   * its resting label. Keep the computer-ish ones as they are. */
+  contact: [
+    "Get in Touch",
+    "CONTACT.EXE",
+    "START_MAIL",
+    "Send Mail...",
+    "C0NTACT_N0W",
+    "Connect",
+    "Get in Touch",
+  ],
+  greetingMorning: "Good morning! Start your day with some design inspiration.",
+  greetingAfternoon: "Good afternoon! Hope your day is going great.",
+  greetingEvening: "Good evening! Thanks for stopping by.",
+  greetingNight: "Late night browsing? Me too. Enjoy the portfolio!",
+  offlineNote: "well, you're offline",
+  onlineNote: "back online!",
+  offlineTitle: "No internet connection",
+  onlineTitle: "Connection restored",
+  offlineMessage:
+    "The portfolio will be right here once you reconnect — it checks automatically.",
+  onlineMessage: "Taking you right back to the portfolio…",
+  retry: "Try again",
+  checking: "Checking…",
+  /** Labels of the decorative design-tool cursors. */
+  cursorText: "Text",
+  cursorImage: "Image",
+  cursorElement: "Element",
+  cursorYou: "You",
+  skipToContent: "Skip to content",
+  scrollToExplore: "Scroll to explore",
+};
+
+export type ClassicMessages = typeof en;
+
+const it: ClassicMessages = {
+  intro: "Sono {name}",
+  sayHi: "Scrivimi",
+  portrait: "me_0{n}.jpeg. Mostra il ritratto successivo, foto {n} di {total}.",
+  about: "Chi sono",
+  aboutView: "Visualizzazione della biografia",
+  story: "Storia",
+  storyShort: "Bio",
+  tldr: "In breve",
+  timeline: "Percorso",
+  personalPhotos: "Foto personali",
+  work: "Progetti",
+  projectScreens: "Schermate di {name}",
+  zoomedPreview: "Anteprima ingrandita",
+  photography: "Fotografia",
+  openPhotograph: "Apri la foto {n} di {total}",
+  openMenu: "Apri il menu",
+  closeMenu: "Chiudi il menu",
+  mobileNavigation: "Navigazione",
+  backToHome: "Torna all'inizio",
+  home: "Home",
+  weather: "Meteo a {city}",
+  weatherTemperature: "Meteo a {city}: {temperature} gradi",
+  contact: [
+    "Contattami",
+    "CONTACT.EXE",
+    "START_MAIL",
+    "Invia posta...",
+    "C0NTACT_N0W",
+    "Scrivimi",
+    "Contattami",
+  ],
+  greetingMorning:
+    "Buongiorno! Un po' di ispirazione per iniziare la giornata.",
+  greetingAfternoon:
+    "Buon pomeriggio! Spero che la giornata stia andando bene.",
+  greetingEvening: "Buonasera, e grazie della visita!",
+  greetingNight: "Fai le ore piccole? Anch'io. Buona visita!",
+  offlineNote: "ops, sei offline",
+  onlineNote: "di nuovo online!",
+  offlineTitle: "Nessuna connessione a internet",
+  onlineTitle: "Connessione ripristinata",
+  offlineMessage:
+    "Il portfolio resta qui: la connessione viene ricontrollata in automatico.",
+  onlineMessage: "Ti riporto subito al portfolio…",
+  retry: "Riprova",
+  checking: "Controllo…",
+  cursorText: "Testo",
+  cursorImage: "Immagine",
+  cursorElement: "Elemento",
+  cursorYou: "Tu",
+  skipToContent: "Vai al contenuto",
+  scrollToExplore: "Scorri per esplorare",
+};
+
+const zh: ClassicMessages = {
+  intro: "我是{name}",
+  sayHi: "打个招呼",
+  portrait: "me_0{n}.jpeg。查看下一张照片，第 {n} 张，共 {total} 张。",
+  about: "关于我",
+  aboutView: "简介的显示方式",
+  story: "详细",
+  storyShort: "详细",
+  tldr: "简要",
+  timeline: "时间线",
+  personalPhotos: "生活照",
+  work: "作品",
+  projectScreens: "{name} 截图",
+  zoomedPreview: "放大预览",
+  photography: "摄影",
+  openPhotograph: "打开第 {n} 张照片，共 {total} 张",
+  openMenu: "打开菜单",
+  closeMenu: "关闭菜单",
+  mobileNavigation: "导航",
+  backToHome: "回到首页顶部",
+  home: "首页",
+  weather: "{city}天气",
+  weatherTemperature: "{city}天气，{temperature} 摄氏度",
+  contact: [
+    "联系我",
+    "CONTACT.EXE",
+    "START_MAIL",
+    "发送邮件...",
+    "C0NTACT_N0W",
+    "聊聊",
+    "联系我",
+  ],
+  greetingMorning: "早上好！来点设计灵感，开启新的一天。",
+  greetingAfternoon: "下午好！希望你今天一切顺利。",
+  greetingEvening: "晚上好，谢谢你来看看！",
+  greetingNight: "这么晚还没睡？我也是。慢慢看。",
+  offlineNote: "嗯，网断了",
+  onlineNote: "又连上了！",
+  offlineTitle: "没有网络连接",
+  onlineTitle: "网络已恢复",
+  offlineMessage: "作品集还在这里，页面会自动检测网络，恢复后马上回来。",
+  onlineMessage: "马上带你回到作品集…",
+  retry: "重试",
+  checking: "检测中…",
+  cursorText: "文本",
+  cursorImage: "图片",
+  cursorElement: "元素",
+  cursorYou: "你",
+  skipToContent: "跳到正文",
+  scrollToExplore: "向下滚动浏览",
+};
+
+export const classicMessages = (locale: string) =>
+  pickMessages<ClassicMessages>({ en, it, zh }, locale);

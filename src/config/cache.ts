@@ -12,12 +12,6 @@ export const cachePolicy = {
     staleWhileRevalidateSeconds: 600,
     requestTimeoutMs: 5_000,
   },
-  podcasts: {
-    dataRevalidateSeconds: 21_600,
-    clientMaxAgeSeconds: 3_600,
-    staleWhileRevalidateSeconds: 21_600,
-    requestTimeoutMs: 10_000,
-  },
 } satisfies Record<string, PublicCachePolicy>;
 
 export function publicCacheControl(policy: PublicCachePolicy) {

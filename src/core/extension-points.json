@@ -1,5 +1,11 @@
 {
+  "api": {
+    "version": 1,
+    "oldestSupported": 1,
+    "deprecations": []
+  },
   "slots": {
+    "site.top": "site-top",
     "site.floating": "site-floating",
     "site.footer": "site-footer",
     "article.after": "article-after"

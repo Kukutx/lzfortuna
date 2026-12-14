@@ -19,9 +19,9 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "src/components/refract/font/DINish-variable.woff2"
+SOURCE = ROOT / "src/templates/_refract/font/DINish-variable.woff2"
 OUTPUT = ROOT / "public/templates/refract/fonts"
-STYLES = ROOT / "src/components/refract/styles/typeface.css"
+STYLES = ROOT / "src/templates/_refract/styles/typeface.css"
 
 # The common "latin" range; everything else falls to Cyrillic or extended Latin.
 LATIN = set(
@@ -116,7 +116,7 @@ credit = dict(
     source="https://github.com/playbeing/dinish",
     license="SIL Open Font License 1.1",
     licenseFile="public/templates/refract/fonts/DINish-OFL.txt",
-    sourceFile="src/components/refract/font/DINish-variable.woff2",
+    sourceFile="src/templates/_refract/font/DINish-variable.woff2",
     sourceSha256=hashlib.sha256(SOURCE.read_bytes()).hexdigest(),
     method="fontTools: width axis limited to 100-125, then subset by unicode-range; all layout features, names and the slnt and wght axes kept.",
     generator="scripts/refract-font-subset.py",

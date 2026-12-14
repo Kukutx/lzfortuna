@@ -49,7 +49,6 @@ For new work:
 
 - use semantic tokens for page/system-level decisions;
 - prefer CSS Modules for component-local styling;
-- keep demo-route styling under `src/demo/styles/`;
 - do not introduce `transition: all`;
 - do not move declarations across cascade boundaries without geometry and screenshot verification.
 
@@ -67,7 +66,7 @@ Motion communicates state and texture; it must not own layout correctness. Entra
 
 ## Responsive behavior
 
-Breakpoints are visual contracts, not opportunities to redesign content independently. Art-directed mobile media is explicit in `portfolio.json`; otherwise the same content adapts through the shared layout.
+Breakpoints are visual contracts, not opportunities to redesign content independently. Art-directed mobile media is explicit in `site.json`; otherwise the same content adapts through the shared layout.
 
 When changing responsive behavior, test the established matrix: 360, 390, 767, 768, 820, and 1440 where relevant.
 

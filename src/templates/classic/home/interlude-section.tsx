@@ -3,12 +3,12 @@
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef, type CSSProperties } from "react";
 import { useMotionActivity } from "@/hooks/use-motion-activity";
-import { portfolio } from "@/portfolio";
-import { mediaDimensions } from "@/portfolio/media";
+import { mediaDimensions } from "@/site/media";
 import { WordReveal } from "@/components/motion-text";
 import { sectionChildVariants, sectionRevealVariants } from "./motion-presets";
 import { useMobileViewport } from "@/hooks/use-media-query";
 import { useViewReveal } from "@/hooks/use-view-reveal";
+import { useClassicContent } from "../content-provider";
 
 const NIGHT_STAR_LAYOUT = (() => {
   // Seeded pseudo-random layout keeps an organic star field while
@@ -38,6 +38,7 @@ const underlineVariants = {
 };
 
 export function InterludeSection() {
+  const { interlude } = useClassicContent();
   const sectionRef = useRef<HTMLElement>(null);
   const { active, reducedMotion } = useMotionActivity(sectionRef);
   // The birds fly only while their section is on screen.
@@ -97,7 +98,7 @@ export function InterludeSection() {
             <motion.div variants={sectionChildVariants}>
               <h2 className="night-text">
                 <WordReveal color="#fff" style={{ overflow: "visible" }}>
-                  {portfolio.interlude.title}
+                  {interlude.title}
                 </WordReveal>
               </h2>
             </motion.div>
@@ -105,7 +106,7 @@ export function InterludeSection() {
               className="night-desc section-supporting-copy"
               variants={sectionChildVariants}
             >
-              {portfolio.interlude.description}
+              {interlude.description}
             </motion.p>
           </motion.div>
         </div>
@@ -141,11 +142,11 @@ export function InterludeSection() {
           >
             <motion.div variants={sectionChildVariants}>
               <h2 className="simple-text">
-                <WordReveal>{portfolio.interlude.returnTitle}</WordReveal>
+                <WordReveal>{interlude.returnTitle}</WordReveal>
                 <br />
                 <span style={{ position: "relative", display: "inline-block" }}>
                   <WordReveal delay={0.2} className="simple-text-handwritten">
-                    {portfolio.interlude.handwrittenTitle}
+                    {interlude.handwrittenTitle}
                   </WordReveal>
                   <svg
                     viewBox="0 0 300 20"
@@ -180,7 +181,7 @@ export function InterludeSection() {
               className="section-supporting-copy"
               style={{ margin: "2rem auto 0", maxWidth: 800 }}
             >
-              {portfolio.interlude.returnDescription}
+              {interlude.returnDescription}
             </motion.p>
           </motion.div>
         </div>
@@ -210,9 +211,9 @@ export function InterludeSection() {
           >
             <img
               className="mountain-image"
-              src={portfolio.interlude.image}
+              src={interlude.image}
               alt=""
-              {...mediaDimensions(portfolio.interlude.image)}
+              {...mediaDimensions(interlude.image)}
               loading="lazy"
               decoding="async"
               fetchPriority="low"

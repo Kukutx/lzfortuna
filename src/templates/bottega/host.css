@@ -27,7 +27,7 @@
   size-adjust: 87.6%;
 }
 html[data-template="bottega"] {
-  --fw-font: "BottegaSans", system-ui, sans-serif;
+  /* --fw-font is set to Inter by the layout (PluginFont). */
   --fw-surface: #ffffff;
   --fw-text: #050505;
   --fw-border: rgb(0 0 0 / 0.15);
@@ -61,9 +61,16 @@ html[data-template="bottega"] ::-webkit-scrollbar-thumb {
 html[data-template="bottega"] ::-webkit-scrollbar-thumb:hover {
   background-color: rgb(0 0 0 / 0.35);
 }
+/* The home page's header stays at the top, and on phones the contact bar
+   stays at the bottom. Scrolling to a link's target or to the element that
+   takes keyboard focus keeps clear of both, so neither covers it. */
+html[data-template="bottega"]:has([data-bottega-header]) {
+  scroll-padding-top: 5rem;
+}
 /* Floating plugins clear the phone contact bar (4rem plus the safe area). */
 @media (max-width: 47.99rem) {
   html[data-template="bottega"]:has([data-bottega-bar]) {
+    scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom));
     --fw-floating-right: 16px;
     --fw-floating-bottom-right: calc(4rem + 16px + env(safe-area-inset-bottom));
     --fw-floating-bottom-center: calc(

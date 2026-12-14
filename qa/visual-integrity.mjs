@@ -28,6 +28,24 @@ const template = qaTemplate();
 const sectionRegions = template.classic
   ? ["about", "work", "photography", "contact"]
   : template.sections.filter((id) => id !== "home");
+// A region is saved once two captures 250 ms apart match, as Playwright's own
+// screenshot assertions do. Card reveals still fade in under reduced motion
+// and the navigation's springs follow the scroll, so on a slow runner a fixed
+// wait could photograph either mid-way (360-work, 2026-11-29). Still moving
+// after 4 s: the last capture is kept and the region named in the log.
+async function stableScreenshot(page, file, options = {}) {
+  let previous = await page.screenshot(options);
+  let stable = false;
+  for (const deadline = Date.now() + 4000; Date.now() < deadline; ) {
+    await page.waitForTimeout(250);
+    const next = await page.screenshot(options);
+    stable = next.equals(previous);
+    previous = next;
+    if (stable) break;
+  }
+  if (!stable) console.warn(`${file}: still changing after 4 s; kept the last capture`);
+  await fs.writeFile(file, previous);
+}
 const browser = await chromium.launch({
   executablePath: regression ? undefined : resolveChromePath(),
   headless: true,
@@ -112,8 +130,7 @@ try {
       fullPage: true,
     });
     if (regression)
-      await page.screenshot({
-        path: `${directory}/${width}-hero.png`,
+      await stableScreenshot(page, `${directory}/${width}-hero.png`, {
         animations: "disabled",
       });
     // Text reveals intentionally reset offscreen. Inspect sections in-view too,
@@ -125,7 +142,7 @@ try {
         window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 100),
       );
       await page.waitForTimeout(1200);
-      await page.screenshot({ path: `${directory}/${width}-${id}.png` });
+      await stableScreenshot(page, `${directory}/${width}-${id}.png`);
     }
     const photo = await firstPhotograph(page);
     let lightbox = null;

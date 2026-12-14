@@ -158,10 +158,15 @@ function TicketPunchView(props: TicketPunchProps) {
     const R = root.current!, CARD = cardRef.current!;
     const E: Record<string, HTMLElement> = {};
     R.querySelectorAll<HTMLElement>("[data-tp]").forEach((el) => { E[el.dataset.tp!] = el; });
-    const TC = E.face as unknown as HTMLCanvasElement;
+    const canvas = (key: string) => {
+      const el = E[key];
+      if (!(el instanceof HTMLCanvasElement)) throw new Error(`ticket punch: [data-tp="${key}"] must be a canvas`);
+      return el;
+    };
+    const TC = canvas("face"), DC = canvas("faceDim"), LC = canvas("faceLit");
     const tctx = TC.getContext("2d")!;
-    const dctx = (E.faceDim as unknown as HTMLCanvasElement).getContext("2d")!;
-    const lctx = (E.faceLit as unknown as HTMLCanvasElement).getContext("2d")!;
+    const dctx = DC.getContext("2d")!;
+    const lctx = LC.getContext("2d")!;
     // holes already cut into the face and into each lighting copy (a copy is only cut while it shows)
     let cut = 0, cutD = 0, cutL = 0, needD = false, needL = false;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -185,7 +190,7 @@ function TicketPunchView(props: TicketPunchProps) {
       FACE = Math.min(2, Math.max(1, Math.ceil(size.k * Math.min(2, window.devicePixelRatio || 1) * 1.04 * 4) / 4));
       await renderFace(cv, FACE, scene, { number: text.current.number, admit: text.current.admit, font });
       if (!alive) return;
-      for (const el of [TC, E.faceDim, E.faceLit] as unknown as HTMLCanvasElement[]) { el.width = cv.width; el.height = cv.height; }
+      for (const el of [TC, DC, LC]) { el.width = cv.width; el.height = cv.height; }
       art = cv;
       S.dirty = true;
       void prepaint(cv);
@@ -212,7 +217,7 @@ function TicketPunchView(props: TicketPunchProps) {
       pc = c;
       const gen = ++pgen;
       for (const key of ["open", "down"] as const) {
-        const cv = (key === "open" ? E.pOpen : E.pDown) as unknown as HTMLCanvasElement;
+        const cv = canvas(key === "open" ? "pOpen" : "pDown");
         const pz = PLIERS[key];
         if (!(await paintPliers(cv, pz, c, () => alive && gen === pgen))) return;
         const bx = pliersBox(pz, c);

@@ -8,9 +8,10 @@ import {
   withEmbeddedArtwork,
 } from "../src/core/audio-artwork.mjs";
 import { prepareContent, generatedOutputs } from "../scripts/content-build.mjs";
-import { collectAssets } from "../src/portfolio/content-policy.mjs";
+import { collectAssets } from "../src/site/content-policy.mjs";
 import { seedProjectDefinitions } from "./project-fixture.mjs";
 import { qaTempRoot } from "./temp-directory.mjs";
+import { DEMO_PROFILE } from "../src/core/profile-files.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const image = (format, background) =>
@@ -350,12 +351,8 @@ test("the content build publishes an embedded cover, and a cover it cannot use n
   );
   try {
     const config = JSON.parse(
-      await fs.readFile(
-        path.join(root, "governance/demo-portfolio.json"),
-        "utf8",
-      ),
+      await fs.readFile(path.join(root, DEMO_PROFILE), "utf8"),
     );
-    config.features.demoRoutes = false;
     config.features.work = false;
     config.projects = [];
     for (const asset of collectAssets(config)) {
@@ -372,10 +369,10 @@ test("the content build publishes an embedded cover, and a cover it cannot use n
       );
     }
     await fs.copyFile(
-      path.join(root, "portfolio.schema.json"),
-      path.join(temporary, "portfolio.schema.json"),
+      path.join(root, "site.schema.json"),
+      path.join(temporary, "site.schema.json"),
     );
-    for (const directory of ["src/blog", "src/demo"]) {
+    for (const directory of ["src/blog"]) {
       await fs.mkdir(path.join(temporary, directory), { recursive: true });
       await fs.writeFile(
         path.join(temporary, directory, "custom-posts.json"),

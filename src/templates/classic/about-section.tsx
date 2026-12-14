@@ -8,8 +8,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { aboutStory, aboutTimeline } from "@/content/about";
-import { storyGalleryImages } from "@/content/media";
 import { mobileViewportQuery, useMediaQuery } from "@/hooks/use-media-query";
 import { useViewReveal } from "@/hooks/use-view-reveal";
 import { scrollToElement, scrollToPosition } from "@/lib/scroll";
@@ -20,6 +18,7 @@ import {
 } from "./home/motion-presets";
 import { PhotoCard } from "@/components/media/gallery";
 import { InstaxCamera } from "@/components/media/instax-camera";
+import { useClassicContent } from "./content-provider";
 
 type AboutView = "normal" | "bullets" | "timeline";
 
@@ -128,12 +127,12 @@ function CalendarIcon({ size = 18 }: { size?: number }) {
 
 const toggleItems: Array<{
   id: AboutView;
-  label: string;
+  label: "story" | "tldr" | "timeline";
   icon: (props: { size?: number }) => ReactNode;
 }> = [
-  { id: "normal", label: "Story", icon: AlignLeftIcon },
-  { id: "bullets", label: "TL;DR", icon: ListIcon },
-  { id: "timeline", label: "Timeline", icon: CalendarIcon },
+  { id: "normal", label: "story", icon: AlignLeftIcon },
+  { id: "bullets", label: "tldr", icon: ListIcon },
+  { id: "timeline", label: "timeline", icon: CalendarIcon },
 ];
 
 function Toggle({
@@ -145,6 +144,7 @@ function Toggle({
   onChange: (value: AboutView) => void;
   mobile: boolean;
 }) {
+  const { messages } = useClassicContent();
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRefs = useRef<Record<AboutView, HTMLButtonElement | null>>({
     normal: null,
@@ -189,7 +189,7 @@ function Toggle({
     <div
       ref={containerRef}
       className="about-toggle-container profile-inline-toggle"
-      aria-label="About view"
+      aria-label={messages.aboutView}
     >
       <motion.span
         className="about-toggle-indicator"
@@ -214,7 +214,9 @@ function Toggle({
           <span className="about-toggle-icon" aria-hidden>
             <Icon size={18} />
           </span>
-          <span>{mobile && id === "normal" ? "Bio" : label}</span>
+          <span>
+            {mobile && id === "normal" ? messages.storyShort : messages[label]}
+          </span>
         </button>
       ))}
     </div>
@@ -267,9 +269,10 @@ function StoryHighlight({
 }
 
 function Story({ tldr }: { tldr: boolean }) {
+  const { story } = useClassicContent();
   return (
     <div className={`story-content ${tldr ? "is-tldr" : ""}`}>
-      {aboutStory.map((paragraph, paragraphIndex) => (
+      {story.map((paragraph, paragraphIndex) => (
         <p key={paragraphIndex}>
           {paragraph.map((segment, segmentIndex) => {
             const key = `${paragraphIndex}-${segmentIndex}`;
@@ -299,6 +302,7 @@ function Story({ tldr }: { tldr: boolean }) {
   );
 }
 function ModernTimeline() {
+  const { timeline } = useClassicContent();
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -306,7 +310,7 @@ function ModernTimeline() {
       transition={{ duration: 0.25 }}
       className="profile-timeline"
     >
-      {aboutTimeline.map((item, index) => (
+      {timeline.map((item, index) => (
         <motion.div
           key={item.year}
           className={`profile-timeline-item ${item.current ? "is-current" : ""}`}
@@ -330,6 +334,7 @@ function ModernTimeline() {
 }
 
 export function AboutSection() {
+  const { galleryImages, identity, messages, media } = useClassicContent();
   const [view, setView] = useState<AboutView>("normal");
   const mobile = useMediaQuery(mobileViewportQuery, { debounceMs: 150 });
   const sectionRef = useRef<HTMLElement>(null);
@@ -356,7 +361,7 @@ export function AboutSection() {
       <div className="profile-about-section-inner">
         <div className="profile-about-section-header">
           <h2 className="section-label">
-            <CharReveal>About</CharReveal>
+            <CharReveal>{messages.about}</CharReveal>
           </h2>
           <Toggle value={view} onChange={setView} mobile={mobile} />
         </div>
@@ -377,10 +382,10 @@ export function AboutSection() {
         // A named region a keyboard can reach and scroll: narrower screens
         // scroll the strip sideways with its scrollbar hidden.
         role="region"
-        aria-label="Personal photos"
+        aria-label={messages.personalPhotos}
         tabIndex={0}
       >
-        {storyGalleryImages.map((image, index) => {
+        {galleryImages.map((image, index) => {
           const styles = [
             [-6, 10],
             [5, -15],
@@ -396,7 +401,7 @@ export function AboutSection() {
               }}
             >
               <RevealPolaroid index={index}>
-                <PhotoCard image={image} index={index} isPolaroid />
+                <PhotoCard image={image} isPolaroid />
               </RevealPolaroid>
             </div>
           );
@@ -404,7 +409,11 @@ export function AboutSection() {
       </motion.div>
 
       <motion.div variants={childVariant} className="life-camera-section">
-        <InstaxCamera onPrint={() => scrollToPosition(window.scrollY + 420)} />
+        <InstaxCamera
+          initials={identity.initials}
+          messages={media}
+          onPrint={() => scrollToPosition(window.scrollY + 420)}
+        />
       </motion.div>
     </motion.section>
   );

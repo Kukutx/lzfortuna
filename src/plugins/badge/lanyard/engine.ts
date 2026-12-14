@@ -19,7 +19,7 @@ export const FINISHES = {
   metallic: { roughness: 0.36, metalness: 0.75, clearcoat: 0.5, clearcoatRoughness: 0.18, foil: 0, anisotropy: 0.7 },
 } as const;
 
-export const METALS = {
+const METALS = {
   silver: { color: "#d9dce2", roughness: 0.16 },
   gold: { color: "#e4b965", roughness: 0.2 },
   graphite: { color: "#4d4f55", roughness: 0.28 },

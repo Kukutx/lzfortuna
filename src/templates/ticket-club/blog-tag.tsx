@@ -1,4 +1,4 @@
-import type { TemplateModule } from "@/core/contracts";
+import type { TemplateModule } from "@/extension";
 import { Heading, PostTickets, Shell, Tags, clubLabels } from "./blog";
 
 const BlogTag: TemplateModule["BlogTag"] = ({ tag, context }) => {

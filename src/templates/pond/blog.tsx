@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import type { BlogPostSummary } from "@/blog/types";
-import type { TemplateContext } from "@/core/contracts";
+import type { TemplateContext } from "@/extension";
 import { tagHref } from "@/blog/taxonomy.mjs";
 import { pondLabels } from "./data";
 import s from "./pond.module.css";

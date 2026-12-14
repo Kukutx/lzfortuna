@@ -1,6 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
+  "git": {
+    "deploymentEnabled": {
+      "claude/**": false,
+      "dependabot/**": false
+    }
+  },
   "ignoreCommand": "node scripts/ci-impact.mjs --vercel-ignore",
   "buildCommand": "node scripts/demo-stage.mjs && npm run build"
 }

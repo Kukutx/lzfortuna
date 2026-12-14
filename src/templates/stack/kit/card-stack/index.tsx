@@ -327,8 +327,11 @@ function Face({
       <img
         className={s.media}
         src={c.src}
+        srcSet={c.srcSet}
+        sizes={c.sizes}
         alt={c.label ?? ""}
         draggable={false}
+        loading="lazy"
         decoding="async"
       />
     );

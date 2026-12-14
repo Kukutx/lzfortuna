@@ -81,7 +81,10 @@ updates:
           - version-update:semver-minor
 
   - package-ecosystem: github-actions
-    directory: /
+    # The composite action pins the same actions as the workflows.
+    directories:
+      - /
+      - /.github/actions/*
     target-branch: develop
     schedule:
       interval: weekly

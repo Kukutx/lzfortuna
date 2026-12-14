@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { BlogPostSummary } from "@/blog/types";
 import { tagHref } from "@/blog/taxonomy.mjs";
 import { ArticleBody } from "@/components/blog/article-body";
-import type { TemplateContext, TemplateModule } from "@/core/contracts";
+import type { TemplateContext, TemplateModule } from "@/extension";
 import styles from "./bottega.module.css";
 import { SubpageShell } from "./parts";
 import { shopOf, type Shop } from "./shop";

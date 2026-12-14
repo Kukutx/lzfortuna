@@ -29,7 +29,7 @@ and `content/resume/README.md` the pipeline. A different text means a different
    Finished years move to `history/archive/`.
 6. Commit `resume.json`, `resume.lock.json`, the PDF, the preview and the dated
    folder together; `content:check` rejects a stale or partial set.
-7. If a fact changed (a title, a date, a project), correct `portfolio.json` too
+7. If a fact changed (a title, a date, a project), correct `site.json` too
    so the site and the resume agree.
 
 ## Content

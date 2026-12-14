@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import Ajv2020 from "ajv/dist/2020.js";
-import { localAssetPath } from "../src/portfolio/content-policy.mjs";
+import { localAssetPath } from "../src/site/content-policy.mjs";
 
 /**
  * Browser-free half of the resume pipeline. The PDF and printer preview are
@@ -10,10 +10,10 @@ import { localAssetPath } from "../src/portfolio/content-policy.mjs";
  * other build only proves, through the fingerprint below, that those committed
  * files still describe the current source and template.
  */
-export const RESUME_DIRECTORY = "content/resume";
+const RESUME_DIRECTORY = "content/resume";
 export const RESUME_SOURCE = `${RESUME_DIRECTORY}/resume.json`;
 export const RESUME_LOCK = `${RESUME_DIRECTORY}/resume.lock.json`;
-export const RESUME_SCHEMA = "resume.schema.json";
+const RESUME_SCHEMA = "resume.schema.json";
 
 /**
  * Everything besides the HTML that decides the output bytes. The stylesheet
@@ -346,7 +346,7 @@ export function renderResumeHtml(resume) {
 export const sha256 = (bytes) =>
   createHash("sha256").update(bytes).digest("hex");
 
-export function resumeFingerprint(html) {
+function resumeFingerprint(html) {
   return sha256(`${JSON.stringify(RESUME_RENDER)}\n${html}`);
 }
 

@@ -5,7 +5,7 @@
 // every change. The koi steer around the intro and swim faintly under the lines of text. The ink drop is not part
 // of the template: it is the launcher plugin, the same on every page.
 
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { KoiPond, type KoiPondStats } from "./kit/koi-pond";
 import type { Part, PondData } from "./data";
 import { Nav } from "./nav";
@@ -13,6 +13,37 @@ import { usePondTheme } from "./theme-toggle";
 import s from "./pond.module.css";
 
 const FISH = 10;
+const STILL_KEY = "pond-still";
+
+/** The pause (WCAG 2.2.2): pressed, the koi hold still until food is dropped, as with reduced motion, which
+ *  already holds them still and hides the switch. The choice is kept for the next visit and shared by open tabs. */
+const stillListeners = new Set<() => void>();
+// where storage is refused, the pause lasts for this page only
+let stillInMemory = false;
+function subscribeStill(change: () => void) {
+  stillListeners.add(change);
+  window.addEventListener("storage", change);
+  return () => {
+    stillListeners.delete(change);
+    window.removeEventListener("storage", change);
+  };
+}
+function readStill() {
+  try {
+    return localStorage.getItem(STILL_KEY) === "1";
+  } catch {
+    return stillInMemory;
+  }
+}
+function toggleStill() {
+  try {
+    if (readStill()) localStorage.removeItem(STILL_KEY);
+    else localStorage.setItem(STILL_KEY, "1");
+  } catch {
+    stillInMemory = !stillInMemory;
+  }
+  stillListeners.forEach((change) => change());
+}
 
 function Linked({ part }: { part: Part }) {
   if (typeof part === "string") return <>{part}</>;
@@ -27,6 +58,7 @@ function Linked({ part }: { part: Part }) {
 
 export function PondHome({ data }: { data: PondData }) {
   const theme = usePondTheme();
+  const still = useSyncExternalStore(subscribeStill, readStill, () => false);
   const [stats, setStats] = useState<KoiPondStats>({ fish: FISH, food: 0 });
   const [flash, setFlash] = useState(false);
   const raf = useRef(0);
@@ -99,10 +131,32 @@ export function PondHome({ data }: { data: PondData }) {
   return (
     <div className={s.page} ref={pageRef}>
       <header className={s.header}>
-        <Nav items={data.nav} current="home" labels={data.labels} navRef={navRef} />
-        <div className={s.stats} ref={statsRef} aria-live="polite">
-          <span>{stats.fish}</span>
-          <span className={flash ? s.flash : undefined}>{stats.food}</span>
+        <Nav
+          items={data.nav}
+          current="home"
+          labels={data.labels}
+          navRef={navRef}
+          extra={
+            <button
+              type="button"
+              className={`${s.navItem} ${s.toggle} ${s.still} ${still ? s.active : ""}`}
+              aria-pressed={still}
+              aria-label={data.labels.stillName}
+              onClick={toggleStill}
+            >
+              {data.labels.still}
+            </button>
+          }
+        />
+        {/* the counter changes with every pellet eaten: read on request, never announced */}
+        <div className={s.stats} ref={statsRef}>
+          <span aria-hidden="true">{stats.fish}</span>
+          <span aria-hidden="true" className={flash ? s.flash : undefined}>
+            {stats.food}
+          </span>
+          <span className={s.srOnly}>
+            {data.labels.stats.replace("{fish}", String(stats.fish)).replace("{food}", String(stats.food))}
+          </span>
         </div>
       </header>
 
@@ -152,6 +206,7 @@ export function PondHome({ data }: { data: PondData }) {
       <KoiPond
         className={s.pond}
         theme={theme}
+        still={still}
         fishCount={FISH}
         label={data.labels.pond}
         onStats={onStats}

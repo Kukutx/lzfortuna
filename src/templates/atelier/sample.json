@@ -1,0 +1,239 @@
+{
+  "site": {
+    "identity": {
+      "name": "Studio Ortensia",
+      "firstName": "Ortensia",
+      "initials": "SO",
+      "role": "Parrucchiere ed estetica su appuntamento",
+      "company": "",
+      "locale": "it-IT"
+    },
+    "location": {
+      "timeZone": "Europe/Rome",
+      "timeZoneLabel": "CET"
+    }
+  },
+  "hero": {
+    "roleLine": [
+      {
+        "text": "Parrucchiere ed estetica su appuntamento"
+      }
+    ],
+    "summary": [
+      {
+        "text": "Un salone piccolo e luminoso in centro: tagli pensati sulla persona, colore con prodotti a basso impatto e trattamenti viso e mani, sempre su appuntamento per non farti aspettare."
+      }
+    ]
+  },
+  "store": {
+    "tagline": "Capelli, viso e mani, con il tempo che serve",
+    "contact": {
+      "phone": "+390000000000",
+      "displayPhone": "000 000 0000",
+      "whatsapp": "+390000000000",
+      "links": [
+        {
+          "label": "Instagram @studio.ortensia",
+          "href": "https://example.com/studio.ortensia"
+        }
+      ]
+    },
+    "services": {
+      "title": "Servizi e prezzi",
+      "intro": "Ogni servizio comincia con qualche minuto di consulenza: guardiamo insieme capelli e pelle e ti diciamo con chiarezza tempi e costi prima di iniziare.",
+      "cardTitle": "Servizi più richiesti",
+      "cardText": "Una selezione dal listino. I prezzi “da” dipendono dalla lunghezza e dal lavoro: te li confermiamo prima di iniziare.",
+      "note": "Prezzi indicativi, IVA inclusa. Per colori e schiariture il prezzo esatto lo definiamo in salone dopo la consulenza.",
+      "groups": [
+        {
+          "id": "capelli",
+          "name": "Capelli",
+          "items": [
+            {
+              "name": "Taglio donna",
+              "price": "da 38 €",
+              "note": "Shampoo e piega inclusi"
+            },
+            {
+              "name": "Taglio uomo",
+              "price": "24 €"
+            },
+            {
+              "name": "Piega",
+              "price": "da 22 €"
+            },
+            {
+              "name": "Colore",
+              "price": "da 45 €"
+            },
+            {
+              "name": "Balayage e schiariture",
+              "price": "da 90 €",
+              "note": "Con consulenza e tonalizzante"
+            },
+            {
+              "name": "Trattamento ristrutturante",
+              "price": "25 €"
+            }
+          ]
+        },
+        {
+          "id": "viso-mani",
+          "name": "Viso e mani",
+          "items": [
+            {
+              "name": "Pulizia del viso",
+              "price": "55 €",
+              "note": "Circa 60 minuti"
+            },
+            {
+              "name": "Manicure",
+              "price": "22 €"
+            },
+            {
+              "name": "Smalto semipermanente",
+              "price": "30 €"
+            },
+            {
+              "name": "Pedicure",
+              "price": "35 €"
+            },
+            {
+              "name": "Laminazione ciglia",
+              "price": "45 €"
+            }
+          ]
+        },
+        {
+          "id": "sposa",
+          "name": "Sposa e cerimonie",
+          "items": [
+            {
+              "name": "Prova acconciatura",
+              "price": "70 €"
+            },
+            {
+              "name": "Acconciatura il giorno della cerimonia",
+              "price": "da 150 €",
+              "note": "Anche a domicilio, su richiesta"
+            },
+            {
+              "name": "Trucco sposa con prova",
+              "price": "da 180 €"
+            }
+          ]
+        }
+      ]
+    },
+    "locations": [
+      {
+        "id": "centro",
+        "name": "Studio Ortensia",
+        "tagline": "Quattro postazioni e una cabina estetica, al primo piano",
+        "street": "Via delle Ortensie, 14",
+        "postalCode": "12345",
+        "city": "Valfiorita",
+        "region": "VF",
+        "country": "IT",
+        "openingHours": [
+          {
+            "days": ["tu", "we", "th", "fr"],
+            "opens": "09:00",
+            "closes": "19:00"
+          },
+          {
+            "days": ["sa"],
+            "opens": "08:30",
+            "closes": "17:00"
+          }
+        ],
+        "primary": true,
+        "note": "C’è un ascensore e, a cento metri, il parcheggio di piazza Mercato."
+      }
+    ]
+  },
+  "template": {
+    "settings": {
+      "atelier": {
+        "pricesPath": "listino",
+        "businessType": "HairSalon",
+        "priceRange": "€€",
+        "steps": [
+          {
+            "title": "Scegli il servizio",
+            "detail": "Dal listino o con un messaggio: se non sai cosa scegliere, ti consigliamo noi."
+          },
+          {
+            "title": "Prenota il tuo orario",
+            "detail": "Online, su WhatsApp o per telefono. Ti mandiamo un promemoria il giorno prima."
+          },
+          {
+            "title": "Consulenza in salone",
+            "detail": "Prima di iniziare parliamo di cosa desideri e ti confermiamo tempi e prezzo."
+          },
+          {
+            "title": "Il tuo momento",
+            "detail": "Un caffè, nessuna fretta e qualche consiglio per mantenere il risultato a casa."
+          }
+        ],
+        "team": [
+          {
+            "name": "Elena Fabbri",
+            "role": "Fondatrice · colore",
+            "bio": "Vent’anni tra Milano e Valfiorita; ama i colori naturali e i tagli che crescono bene."
+          },
+          {
+            "name": "Marta Ricci",
+            "role": "Taglio e acconciature",
+            "bio": "Cura le acconciature da cerimonia e i tagli corti, anche per i più piccoli."
+          },
+          {
+            "name": "Sara Conti",
+            "role": "Estetista",
+            "bio": "Trattamenti viso, mani e ciglia nella cabina al piano."
+          }
+        ],
+        "quotes": [
+          {
+            "text": "Finalmente qualcuno che ascolta prima di tagliare. Il colore dura ed è proprio quello che volevo.",
+            "author": "Chiara B.",
+            "source": "Cliente"
+          },
+          {
+            "text": "Puntuali, gentili e precise. La pulizia del viso con Sara è il mio appuntamento fisso.",
+            "author": "Federica L.",
+            "source": "Cliente"
+          },
+          {
+            "text": "Acconciatura perfetta dalla prova al giorno del matrimonio, anche con la pioggia.",
+            "author": "Giulia e Paolo",
+            "source": "Sposi"
+          }
+        ],
+        "faqs": [
+          {
+            "question": "Devo prenotare o posso passare?",
+            "answer": "Lavoriamo solo su appuntamento, così nessuno aspetta. Se hai fretta scrivici su WhatsApp: spesso troviamo un posto in giornata."
+          },
+          {
+            "question": "Quanto dura un appuntamento per il colore?",
+            "answer": "Da un’ora e mezza a tre ore, a seconda della tecnica e della lunghezza. Te lo diciamo con precisione quando prenoti."
+          },
+          {
+            "question": "Se non posso venire, come disdico?",
+            "answer": "Avvisaci almeno 24 ore prima con un messaggio o una telefonata: libereremo l’orario per qualcun altro."
+          },
+          {
+            "question": "Usate prodotti adatti a chi ha la pelle sensibile?",
+            "answer": "Sì. Per il colore e i trattamenti viso usiamo linee senza ammoniaca e profumi. Se hai allergie, diccelo prima: facciamo un test qualche giorno prima."
+          }
+        ],
+        "legal": {
+          "name": "Studio Ortensia di Elena Fabbri",
+          "vat": "00000000000",
+          "registry": "REA VF-000000"
+        }
+      }
+    }
+  }
+}

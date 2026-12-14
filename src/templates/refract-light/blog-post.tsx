@@ -1,5 +1,5 @@
-import type { TemplateModule } from "@/core/contracts";
-import { RefractBlogPost } from "@/components/refract-blog/views";
+import type { TemplateModule } from "@/extension";
+import { RefractBlogPost } from "@/templates/_refract/blog/views";
 
 const BlogPost: TemplateModule["BlogPost"] = (props) => (
   <RefractBlogPost {...props} style="light" />

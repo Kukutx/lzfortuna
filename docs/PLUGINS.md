@@ -161,7 +161,7 @@ real-device verification separately.
 
 ### Shared floating surfaces
 
-Only plugin-owned controls participate in `src/core/floating-surfaces.ts`.
+Only plugin-owned controls participate in `@/extension/floating-surfaces`.
 The root must declare `data-plugin`; registering a native site control is rejected.
 The Classic Home button keeps its original layout and behavior. A plugin must
 reserve its own space, using `offsetBottom` for music when required, rather than
@@ -381,7 +381,7 @@ using that default, pin `id` to the **old slug** before renaming. Changing the i
 changes the discussion mapping. Duplicate explicit or fallback ids fail content
 validation. Template switching does not affect the mapping. Custom hand-authored
 article routes can import the default slot component from
-`@/portfolio/plugins-article-after.generated` in a Server Component and pass a
+`@/site/plugins-article-after.generated` in a Server Component and pass a
 `PluginContext` with an explicit stable article identity; the core does not guess
 identities for arbitrary demo pages.
 
@@ -408,10 +408,10 @@ without state that draws a 24 × 24 `currentColor` SVG; menus show it. `path` is
 lowercase and unique among enabled plugins. A plugin may have a slot, a page or
 both; a page-only plugin lists no slots and no top-level `entry`.
 
-Only enabled plugins have pages. One dynamic route, `src/app/tools/[tool]`,
-serves them all from `src/portfolio/plugin-pages.generated.tsx`; unknown paths
+Only enabled plugins have pages. One dynamic route, `src/app/[language]/tools/[tool]`,
+serves them all from `src/site/plugin-pages.generated.tsx`; unknown paths
 are 404s, and enabled pages join the sitemap and the published route list. Menus
-read titles and icons from `src/portfolio/plugin-page-links.generated.tsx`, which
+read titles and icons from `src/site/plugin-page-links.generated.tsx`, which
 imports no page code, and site-wide slots receive the same list as
 `context.pages`. Both files follow the profile, like the slot entries.
 
@@ -530,27 +530,27 @@ is plain `cardColor`. `alt` is what screen readers hear. Pictures are local
 `/portfolio/` files, published like other profile images, or HTTPS URLs, whose
 origins are added to `img-src`.
 
-| Option | Values / default |
-| --- | --- |
-| `cards` | Front to back, 1–6; default one plain white card |
-| card `theme` | `light` (default) or `dark`; also the card's colour unless `cardColor` is set |
-| card `finish` | `glossy` (default), `matte`, `holographic`, `metallic` |
-| `orientation` | `portrait` (default) or `landscape` |
-| `cornerRadius` | 0–1, default 0.155 |
-| `size` | Card height as a share of the view, 0.15–0.9, default 0.4 |
-| `anchor` | `center` (default), `left`, `right`: where the strap hangs from |
-| `strapLength` | 0–1, default 1: how far down the cards hang |
-| `strapStyle` | `v` (default, two bands meeting at the sleeve) or `single` |
-| `strapSpread` | 0–1, default 0.23: how fast a V's bands part |
-| `strapColor`, `strapWidth`, `strapImage` | Default `#6d6d6d`, 0.65; a picture repeats along the strap |
-| `hardware` | `clasp` (default: sleeve, D-ring, lobster clasp through a round hole) or `ring` (clamp and ring through a slot) |
-| `metal` | `silver` (default), `gold`, `graphite`; the clasp is a darker cast of it |
-| `gravity`, `damping`, `elasticity`, `breeze` | 0–3 / 0–1, defaults 1, 0.5, 0.5, 0.5 |
-| `interactive`, `intro`, `shadow` | Default `true`; `introFrom` `left` (default) or `right` |
-| `trigger.show` | `home` (default), `all`, `none`; `#badge` links work everywhere |
-| `trigger.side`, `trigger.label`, `trigger.offsetTop` | `right` (default) or `left`; accessible name; 0–400 extra pixels of strap |
-| `backdrop` | `color` (`#dbe6f7`), `opacity` 0–1 (0.8), `blur` 0–40 px (14) |
-| `label`, `copy` | Accessible name of the open badge; `open`, `close`, `hint` replace the English or Chinese wording |
+| Option                                               | Values / default                                                                                                |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `cards`                                              | Front to back, 1–6; default one plain white card                                                                |
+| card `theme`                                         | `light` (default) or `dark`; also the card's colour unless `cardColor` is set                                   |
+| card `finish`                                        | `glossy` (default), `matte`, `holographic`, `metallic`                                                          |
+| `orientation`                                        | `portrait` (default) or `landscape`                                                                             |
+| `cornerRadius`                                       | 0–1, default 0.155                                                                                              |
+| `size`                                               | Card height as a share of the view, 0.15–0.9, default 0.4                                                       |
+| `anchor`                                             | `center` (default), `left`, `right`: where the strap hangs from                                                 |
+| `strapLength`                                        | 0–1, default 1: how far down the cards hang                                                                     |
+| `strapStyle`                                         | `v` (default, two bands meeting at the sleeve) or `single`                                                      |
+| `strapSpread`                                        | 0–1, default 0.23: how fast a V's bands part                                                                    |
+| `strapColor`, `strapWidth`, `strapImage`             | Default `#6d6d6d`, 0.65; a picture repeats along the strap                                                      |
+| `hardware`                                           | `clasp` (default: sleeve, D-ring, lobster clasp through a round hole) or `ring` (clamp and ring through a slot) |
+| `metal`                                              | `silver` (default), `gold`, `graphite`; the clasp is a darker cast of it                                        |
+| `gravity`, `damping`, `elasticity`, `breeze`         | 0–3 / 0–1, defaults 1, 0.5, 0.5, 0.5                                                                            |
+| `interactive`, `intro`, `shadow`                     | Default `true`; `introFrom` `left` (default) or `right`                                                         |
+| `trigger.show`                                       | `home` (default), `all`, `none`; `#badge` links work everywhere                                                 |
+| `trigger.side`, `trigger.label`, `trigger.offsetTop` | `right` (default) or `left`; accessible name; 0–400 extra pixels of strap                                       |
+| `backdrop`                                           | `color` (`#dbe6f7`), `opacity` 0–1 (0.8), `blur` 0–40 px (14)                                                   |
+| `label`, `copy`                                      | Accessible name of the open badge; `open`, `close`, `hint` replace the English or Chinese wording               |
 
 The small badge shows the front card's face and never covers a template's
 header or navigation. It looks at what the page shows near the top (text,
@@ -567,22 +567,309 @@ still respond to dragging and tapping. Without WebGL the badge opens to the
 dimmed page with its close button. `node --test qa/badge.test.mjs` covers the
 options and placement; check the scene in a browser with motion on.
 
+## Business plugins
+
+Six plugins serve small-business sites. All are off by default, read the
+site's own contacts, places and opening hours from `context.site` (the
+profile's `store` block), ship Italian, English and Chinese wording that
+options can replace, and work without a server of their own, so a static
+host is enough. Their dialogs share one look (`src/components/plugin-ui/`)
+that follows the template's `--fw-*` tokens and becomes a bottom sheet on
+phones.
+
+### Cookie consent
+
+`consent` shows the cookie banner and preferences, and provides the
+`consent` capability the other plugins read.
+
+```json
+{ "policyUrl": "/privacy", "categories": ["analytics", "media"] }
+```
+
+It follows the GDPR and the Italian Garante's cookie guidelines (10 June
+2021): optional categories are off until the visitor turns them on;
+"Reject all" and "Accept all" have the same size and weight; the X closes
+the banner and keeps only technical cookies, and the banner says so;
+scrolling is not consent; the choice is recorded with its date and policy
+version and lasts `maxAgeDays` (180 by default, the six months after which
+the Garante allows asking again); and a small cookie button on every page
+(or any `#cookies` link) reopens the preferences.
+
+| Option       | Values / default                                                        |
+| ------------ | ----------------------------------------------------------------------- |
+| `policyUrl`  | Required: a page of the site or an HTTPS address                        |
+| `categories` | `analytics`, `media`, `marketing`; default `["analytics", "media"]`     |
+| `version`    | Default `"1"`; change it when the services change to ask everyone again |
+| `maxAgeDays` | 1–395, default 180                                                      |
+| `layout`     | `card` (default, a bottom corner) or `bar` (across the bottom)          |
+| `position`   | `left` (default) or `right`                                             |
+| `reopen`     | `button` (default) or `none` (link to `#cookies` yourself)              |
+| `copy`       | Replaces any wording; `{categories}` in `text` lists the categories     |
+
+The choice is stored in the visitor's browser (`localStorage`, key
+`fw-consent`), which is how the site keeps its proof of the choice; a
+server-side consent log would need a service of your own. The plugin does
+not write the cookie policy for you.
+
+### Privacy-friendly analytics
+
+`analytics` counts page views with Plausible, Umami, GoatCounter or Matomo.
+It does not load the provider's script: FolioWeave's own few lines call the
+provider's documented collection endpoint, so the only network permission
+is `connect-src` to the `host` you name.
+
+```json
+{
+  "provider": "plausible",
+  "host": "https://plausible.io",
+  "site": "example.com"
+}
+```
+
+It stores nothing in the browser, drops query parameters other than
+campaign tags (`utm_*`, `ref`, `source`) and the fragment, cuts referrers to
+their origin and path, counts nothing on `localhost` or in automated
+browsers, and honours Do Not Track and Global Privacy Control
+(`respectDoNotTrack`). Presses on phone, email and WhatsApp links count as a
+`Contact` event with the method (`contactClicks`), and the form plugins
+report `Contact form` and `Booking request` when a message goes out.
+
+With a consent manager enabled, counting waits for the visitor to allow
+statistics (`consent: "ask"`). Set `consent: "exempt"` only for a setup you
+have confirmed needs no consent (aggregate, cookieless, not shared). Without
+a manager, counting starts at once. Any plugin or template can report an
+event with `trackEvent(name, props)` from `src/extension/analytics.ts`; never
+pass what a visitor typed.
+
+| Option              | Values / default                                                       |
+| ------------------- | ---------------------------------------------------------------------- |
+| `provider`          | `plausible`, `umami`, `goatcounter`, `matomo`                          |
+| `host`              | The collector's HTTPS address, cloud or self-hosted                    |
+| `site`              | Plausible domain, Umami website id or Matomo site id (not GoatCounter) |
+| `consent`           | `ask` (default) or `exempt`                                            |
+| `respectDoNotTrack` | `true` by default                                                      |
+| `contactClicks`     | `true` by default                                                      |
+| `outboundLinks`     | `false` by default                                                     |
+| `exclude`           | Paths not to count, such as `/tools`                                   |
+
+### Contact form
+
+`contact-form` collects a name, an email and/or phone, an optional topic and
+location, and a message. In `site.floating` (the default) it opens as a
+dialog from any `#contact-form` link; with `"slot": "site.footer"` it is a
+section above the footer.
+
+```json
+{
+  "send": { "via": "formspree", "endpoint": "https://formspree.io/f/abcdwxyz" },
+  "topics": ["Preventivo", "Informazioni"],
+  "privacyUrl": "/privacy"
+}
+```
+
+`send` decides where messages go; `booking` uses the same block:
+
+| `via`       | What happens                                                                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `formspree` | Posts to your Formspree form `endpoint`                                                                                            |
+| `web3forms` | Posts to `https://api.web3forms.com/submit` with your public `accessKey`                                                           |
+| `webhook`   | Posts JSON (`form`, `subject`, `fields`, `text`, `replyTo`, `locale`, `page`) to any HTTPS `endpoint`, such as a Cloudflare Worker |
+| `whatsapp`  | Opens WhatsApp with the message written, to the store's number or `to`                                                             |
+| `email`     | Opens the visitor's email app with the message written, to the site's address or `to`                                              |
+
+Only the endpoint's origin is added to `connect-src`. Bots meet a hidden
+field and a minimum time; they are shown success and nothing is sent. A
+request that times out is never sent again on its own, and the visitor is
+told it may still have arrived. A privacy notice links `privacyUrl`; answering
+a request needs no consent under the GDPR (art. 6.1.b), so the tick box
+(`privacyCheckbox`) is off unless you want it. Other options: `phone`
+(`hidden`, `optional`, `required`), `email` (`required` or `optional`, then a
+phone or an email is required), `askLocation`, `maxLength`, `title`, `intro`
+and `copy`.
+
+### Booking requests
+
+`booking` opens a booking form from any `#book` link, and with
+`"button": "floating"` from a Book button on every page. It offers only the
+days and times the business is open: the location's `openingHours` (or the
+plugin's own `hours`, such as kitchen times), every `interval` minutes, with
+`duration` minutes before closing, `notice` minutes ahead and up to
+`horizon` days, skipping `closedDates` and, with `closedOnHolidays`, the
+country's public holidays. Times are computed in the site's time zone,
+whatever the visitor's.
+
+```json
+{
+  "kind": "table",
+  "party": { "max": 10 },
+  "notice": 60,
+  "closedDates": ["2026-12-25"],
+  "send": { "via": "whatsapp" }
+}
+```
+
+A booking is a request until the business replies; the form says so. With
+`kind: "appointment"` it asks for one of `services` (each with its own
+`duration`) instead of the party size. Several locations with hours let the
+visitor choose, or `location` fixes one. A phone number is always asked;
+`email` is `hidden`, `optional` (default) or `required`, and `notes` offers
+a field for allergies or a high chair.
+
+With `kind: "stay"`, for a B&B or a guesthouse, it asks for the arrival and
+departure days, the number of guests (`party`) and, when `rooms` are listed,
+which room, without opening hours or times. The earliest arrival is the day
+`notice` minutes from now, the latest the last day of the `horizon` (up to
+400 days). A stay lasts `nights.min` to `nights.max` nights (1 and 14 by
+default) and may not include a night in `closedDates`, though it may leave
+on one. A room's `guests` caps the party size when it is chosen. With the
+Locanda template, list the same rooms under the same ids as its `rooms`
+option.
+
+```json
+{
+  "kind": "stay",
+  "horizon": 365,
+  "nights": { "min": 2, "max": 21 },
+  "party": { "max": 6 },
+  "rooms": [
+    { "id": "fico", "name": "Camera del fico", "detail": "2 ospiti", "guests": 2 }
+  ],
+  "send": { "via": "whatsapp" }
+}
+```
+
+### Map and directions
+
+`map` adds a section above the footer with each place's address, hours and
+directions links, and a map from OpenStreetMap.
+
+```json
+{
+  "places": [
+    {
+      "location": "centro",
+      "latitude": 45.4642,
+      "longitude": 9.19,
+      "note": "Ingresso dal cortile"
+    }
+  ]
+}
+```
+
+A place names a store `location` (its name, address and hours come from the
+profile) or its own `name` and `address`, always with coordinates. Nothing
+is requested from OpenStreetMap until the visitor presses Show the map or has
+allowed external content (`media`) in the consent manager; with a manager,
+"Always show maps" records that permission. Only
+`https://www.openstreetmap.org` is added to `frame-src`. Directions open
+Google Maps and Apple Maps by default (`directions`), and the section shows
+on the home page only unless `show` is `all`.
+
+### Notice bar
+
+`notice` puts a line above the header for news with dates: closed for the
+holidays, special opening hours, an event.
+
+```json
+{
+  "notices": [
+    {
+      "text": "Chiusi per ferie dal 10 al 24 agosto. Riapriamo lunedì 25.",
+      "from": "2027-08-03",
+      "until": "2027-08-24",
+      "tone": "important",
+      "link": { "href": "#book", "label": "Prenota per settembre" }
+    }
+  ]
+}
+```
+
+A notice shows from its `from` day to its `until` day, both included, in
+the site's time zone; either end may be left open. The page is built with
+the notices of its build day, so they are there without JavaScript, and the
+browser checks the date again: a notice appears and ends on its days without
+a rebuild. Ended notices are left out of the page. `tone` is `info` (quiet,
+the default) or `important` (the template's accent colour). A `link` goes to
+a page of the site, an `https://` address or what an enabled plugin opens
+in place, such as `#book`; the content build rejects a link to a disabled
+one. Visitors can close a notice (`dismissible`, on by default); the browser
+remembers it under `fw-notice-closed`, a preference the visitor set, until
+the notice's text or dates change. `pages: "home"` limits the bar to the
+home page.
+
+The bar sits in the `site.top` slot, which Tavola, Atelier and Locanda offer
+([TEMPLATES.md](TEMPLATES.md)).
+
 ## Create another plugin
 
 A plugin directory contains a `manifest.json`, a component entry and local styles.
 Use the music/comments implementations as complete examples. The manifest declares
-`id`, `name`, `description`, `version`, `apiVersion: 1`, `entry`, supported `slots`
+`id`, `name`, `description`, `version`, `apiVersion` (the extension API version
+it is written for, see [EXTENSION-API.md](EXTENSION-API.md)), `entry`, supported `slots`
 and an object `optionsSchema`, and optionally a `page` (see
 [Plugin pages](#plugin-pages)). Unknown options should be rejected. A plugin
 mounts in the first slot its manifest lists; `plugins.<id>.slot` in
-`portfolio.json` picks another of them. A plugin's
-component accepts `PluginProps<YourOptions>` from `src/core/contracts.ts`.
+`site.json` picks another of them. A plugin's
+component accepts `PluginProps<YourOptions>` from `@/extension`. Plugins import
+types from `@/extension` and client services from `@/extension/<module>`, never
+from `src/core/`.
 
 All enabled configuration is public. Keep credentials in server environment
 variables and server-only integrations, never in profile options. The current
 plugin contract composes UI; filesystem API routes still need explicit app-level
 ownership and the existing publication policy. Installing arbitrary npm packages
 or executing remote plugin code is outside this first local-source API.
+
+### What a plugin can read
+
+Besides its options, a plugin receives `context` (`PluginContext` from
+`@/extension`):
+
+| Field          | What it holds                                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------------------------------- |
+| `locale`       | The page's language, such as `it-IT`                                                                            |
+| `site`         | Public site facts: name, origin, locale, time zone, contacts and the store's locations with their opening hours |
+| `capabilities` | What other enabled plugins provide, such as `consent` (see below)                                               |
+| `pages`        | In site-wide slots: the pages and actions of enabled plugins                                                    |
+| `article`      | In `article.after`: the article's permanent id, title and address                                               |
+
+`site` is built once per language from the profile by
+`src/core/plugin-context.ts`: names and hours as visitors read them come from
+the language's translation ([LANGUAGES.md](LANGUAGES.md)), addresses and
+numbers are the same in every language. A plugin's own options translate the
+same way. A
+plugin that needs an address, a phone number or opening hours reads them there
+instead of asking for them again in its options, so the profile stays the one
+source. Plugins still never import the profile or configuration modules
+themselves. Opening hours come with a shared library,
+`src/lib/opening-hours/`: weekday names, the open-now status, public holidays
+and the dates and times a booking form can offer.
+
+### Capabilities and consent
+
+A plugin can provide a service to the others by naming it under `provides`.
+The one capability today is `consent`: a consent manager that shows the cookie
+banner and records the visitor's choice.
+
+```json
+"provides": ["consent"]
+```
+
+At most one enabled plugin may provide each capability, and the core tells
+every plugin whether it is there through `context.capabilities`. A plugin that
+needs consent (analytics, an embedded map or video) reads it from
+`@/extension/consent` only when `context.capabilities.consent` is true:
+
+```tsx
+const answer = useConsent("media", context.capabilities?.consent ?? false);
+// "granted" | "denied" | "undecided" | "unmanaged"
+```
+
+Without a manager the answer is `unmanaged`, and the plugin keeps a fallback
+of its own that needs no banner, such as loading a map only when the visitor
+presses Load. The categories are `analytics`, `media` and `marketing`.
+`requestConsentSettings()` asks the manager to open its preferences, and
+`grantConsent(category)` records a visitor's explicit "always allow".
 
 Optional `network` entries declare exact HTTPS origins for `script-src`,
 `connect-src`, `frame-src`, `img-src` or `media-src`. The core unions only enabled
@@ -605,7 +892,7 @@ The component receives the completed options; the author's profile is not change
 
 Optional `budget` states what a slot plugin adds to every page it appears on,
 in gzip bytes: `{ "jsGzipBytes": 9000, "cssGzipBytes": 2000 }`. The page
-bundle budget (`npm run qa:bundle`, 260 KB of JS and 30 KB of CSS for the
+bundle budget (`npm run qa:bundle`, 265 KB of JS and 30 KB of CSS for the
 template and core) grows by the budget of each plugin the profile enables, and
 `qa/plugin-budget.test.mjs` bundles the plugin's entry on its own and fails
 when it outgrows its budget. Code the plugin imports dynamically (loaded on

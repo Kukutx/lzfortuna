@@ -1,5 +1,5 @@
 {
-  "$schema": "../../portfolio.schema.json",
+  "$schema": "../../site.schema.json",
   "site": {
     "identity": {
       "name": "Alex Morgan",
@@ -90,16 +90,11 @@
     "about": true,
     "work": true,
     "photography": false,
-    "resume": false,
-    "demoRoutes": false
+    "resume": false
   },
   "hero": {
-    "greetings": [
-      "Hello"
-    ],
-    "portraits": [
-      "/portfolio/demo/portrait.svg"
-    ],
+    "greetings": ["Hello"],
+    "portraits": ["/portfolio/demo/portrait.svg"],
     "roleLine": [
       {
         "text": "Independent design & creative technology"
@@ -251,12 +246,7 @@
       "portfolio template",
       "creative technology"
     ],
-    "knowsAbout": [
-      "Design",
-      "Creative technology",
-      "Data visualization"
-    ],
-    "caseStudiesDescription": "Illustrative concept projects for the Refract template."
+    "knowsAbout": ["Design", "Creative technology", "Data visualization"]
   },
   "blog": {
     "title": "Writing",
@@ -269,22 +259,9 @@
     "settings": {
       "refract": {
         "tagline": "Exploring visual systems",
-        "rotatingTopics": [
-          "visual systems",
-          "open tools",
-          "new perspectives"
-        ],
-        "focus": [
-          "Interaction design",
-          "Creative coding",
-          "Visual systems"
-        ],
-        "layerLabels": [
-          "Observation",
-          "Structure",
-          "Motion",
-          "Material"
-        ],
+        "rotatingTopics": ["visual systems", "open tools", "new perspectives"],
+        "focus": ["Interaction design", "Creative coding", "Visual systems"],
+        "layerLabels": ["Observation", "Structure", "Motion", "Material"],
         "projectHeading": "Selected work",
         "toolsHeading": "Open tools",
         "tools": [

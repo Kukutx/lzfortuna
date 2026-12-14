@@ -29,7 +29,8 @@ export async function paintPliers(out: HTMLCanvasElement, pz: PliersPose, c: num
   const vb = `${-M} ${-M} ${(2 * W) / c} ${(2 * H) / c}`;
   const a = document.createElement("canvas");
   a.width = W; a.height = H;
-  const ctx = a.getContext("2d")!;
+  const ctx = a.getContext("2d");
+  if (!ctx) return false;
   const items = [...pz.layers.map((l) => ({ fill: l.c, d: l.d, f: l.s ? "r" : "s" })), { fill: "rgba(255,255,255,0.16)", d: pz.dots, f: "s" }];
   for (const it of items) {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${vb}"><defs>${FILTERS}</defs>` +
@@ -46,13 +47,15 @@ export async function paintPliers(out: HTMLCanvasElement, pz: PliersPose, c: num
   if (!live()) return false;
   const b = document.createElement("canvas");
   b.width = W; b.height = H;
-  const bx = b.getContext("2d")!;
+  const bx = b.getContext("2d");
+  if (!bx) return false;
   Object.assign(bx, { shadowColor: "rgba(0, 0, 0, 0.24)", shadowOffsetX: 0, shadowOffsetY: 7 * c, shadowBlur: 18 * c });
   bx.drawImage(a, 0, 0);
   await idle();
   if (!live()) return false;
+  const ox = out.getContext("2d");
+  if (!ox) return false;
   out.width = W; out.height = H;
-  const ox = out.getContext("2d")!;
   Object.assign(ox, { shadowColor: "rgba(0, 0, 0, 0.18)", shadowOffsetX: 0, shadowOffsetY: 1 * c, shadowBlur: 4 * c });
   ox.drawImage(b, 0, 0);
   return true;

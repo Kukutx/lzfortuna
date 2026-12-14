@@ -73,6 +73,8 @@ type Fish = {
   base: number; spots: Spot[]; sumi: number;
 };
 
+const NO_FISH: Fish[] = [];
+
 /** drops the items that fail the test, in place */
 function keep<T>(a: T[], ok: (x: T) => boolean) {
   let n = 0;
@@ -273,6 +275,11 @@ export class Pond {
   private visible = true;
   private inView = true;
   private motion = 1;
+  /** reduced motion or the visitor's pause: the pond holds still, and moves only while there is food in the water
+   *  (see busy) */
+  private still = false;
+  /** the visitor asked the koi to hold still (setHeld), whatever the motion preference */
+  private held = false;
   private lastFood = -1;
   private pointer: { x: number; y: number } | null = null;
   private ro: ResizeObserver | null = null;
@@ -306,6 +313,7 @@ export class Pond {
     this.timer = ch;
     this.mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     this.motion = this.mq.matches ? 0.4 : 1;
+    this.still = this.held || this.mq.matches;
     this.mq.addEventListener("change", this.onMotion);
     document.addEventListener("visibilitychange", this.onVisibility);
     this.visible = !document.hidden;
@@ -316,10 +324,13 @@ export class Pond {
       this.kick();
     });
     this.io.observe(root);
-    document.fonts?.ready.then(() => this.dropSprites()).catch(() => {});
+    document.fonts?.ready.then(this.onFonts).catch(() => {});
     document.fonts?.addEventListener?.("loadingdone", this.onFonts);
     this.readColors();
-    this.resize();
+    // the first frames step on every other frame, so the first full repaint (every cell image drawn for the first
+    // time) is spread over three frames instead of one long task while the page is still settling
+    this.slowFor = 20;
+    this.resize(true);
   }
 
   destroy() {
@@ -350,17 +361,21 @@ export class Pond {
       return Math.max(0, i);
     });
     this.dropSprites();
+    this.kick();
   }
 
   setFishCount(n: number) {
     this.opts.fishCount = Math.max(0, Math.round(n));
     this.populate();
     this.emit(true);
+    this.full = true;
+    this.kick();
   }
 
   setPalette(p: Partial<KoiPalette> | undefined) {
     this.opts.palette = p;
     this.readColors();
+    this.kick();
   }
 
   setPellets(p: [number, number]) {
@@ -420,16 +435,29 @@ export class Pond {
     this.pointer = null;
   }
 
+  /** hold the koi still (a pause), or let them swim again; food dropped while held still draws them until it is
+   *  eaten, as with reduced motion */
+  setHeld(on: boolean) {
+    this.held = on;
+    this.still = on || !!this.mq?.matches;
+    this.kick();
+  }
+
   /* ---------- lifecycle ---------- */
 
   private onMotion = () => {
     this.motion = this.mq?.matches ? 0.4 : 1;
+    this.still = this.held || !!this.mq?.matches;
+    this.kick();
   };
   private onVisibility = () => {
     this.visible = !document.hidden;
     this.kick();
   };
-  private onFonts = () => this.dropSprites();
+  private onFonts = () => {
+    this.dropSprites();
+    this.kick();
+  };
 
   /** forget the cached cell images (font, glyphs, size or colours changed): the next frame repaints every cell */
   private dropSprites() {
@@ -437,8 +465,17 @@ export class Pond {
     this.full = true;
   }
 
+  /** whether the pond has anything to move or paint: always, unless it holds still (reduced motion), when only food
+   *  in the water, the rings still spreading, a colour change or a pending repaint keep it going */
+  private get busy() {
+    return (
+      !this.still || this.full || this.pending || this.from !== null ||
+      this.pellets.length > 0 || this.ripples.length > 0 || this.splashes.length > 0 || this.flashes.length > 0
+    );
+  }
+
   private kick() {
-    const run = this.visible && this.inView && this.w > 0 && this.h > 0;
+    const run = this.visible && this.inView && this.w > 0 && this.h > 0 && this.busy;
     if (run && !this.raf) {
       this.last = performance.now();
       this.carry = 0;
@@ -449,7 +486,8 @@ export class Pond {
     }
   }
 
-  private resize() {
+  /** lays the grid out for the pond's size; `first`: the pond was just made, its first frame paints it */
+  private resize(first = false) {
     const rect = this.root.getBoundingClientRect();
     const w = Math.round(rect.width), h = Math.round(rect.height);
     const dpr = this.lowFor > 0 ? 1 : Math.min(2, window.devicePixelRatio || 1);
@@ -498,13 +536,21 @@ export class Pond {
     this.populate();
     // let a new pond swim for a moment before the first paint, so the koi start mid-stroke, not ruler-straight,
     // and the water already carries a few rings from their turns
-    if (fresh && this.fish.length) for (let i = 0; i < 90; i++) this.update(1 / 30);
+    if (fresh && this.fish.length) {
+      const still = this.still;
+      this.still = false;
+      for (let i = 0; i < 90; i++) this.update(1 / 30);
+      this.still = still;
+      // holding still: no rings from those first strokes spread after the page has loaded
+      if (still) this.ripples.length = this.splashes.length = this.flashes.length = 0;
+    }
     if (pw && ph) {
       for (const f of this.fish) {
         if (f.x > w + f.len || f.y > h + f.len) this.place(f, rand(0.15, 0.85) * w, rand(0.15, 0.7) * h);
       }
     }
-    if (w && h) this.render();
+    // a resize repaints at once (the canvas was cleared); a new pond paints in its first frames
+    if (w && h && !first) this.render();
     this.emit(true);
     this.kick();
   }
@@ -726,7 +772,7 @@ export class Pond {
       this.prepare();
       if (!slow) this.paint();
     }
-    if (!this.raf && this.visible && this.inView && this.w > 0) this.raf = requestAnimationFrame(this.frame);
+    if (!this.raf && this.visible && this.inView && this.w > 0 && this.busy) this.raf = requestAnimationFrame(this.frame);
   };
 
   private readAreas(force: boolean) {
@@ -791,8 +837,10 @@ export class Pond {
     live.length = 0;
     for (const p of this.pellets) if (p.landed && !p.dead) live.push(p);
     const reach = Math.max(C * 22, Math.max(W, H) * 0.28);
+    // holding still with nothing to eat: the koi stay where they are, only the water settles
+    const calm = this.still && this.pellets.length === 0;
 
-    for (const f of this.fish) {
+    for (const f of calm ? NO_FISH : this.fish) {
       if (f.target && f.target.dead) {
         f.target = null;
         f.react = rand(0.05, 0.3);

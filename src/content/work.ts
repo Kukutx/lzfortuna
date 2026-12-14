@@ -1,1 +1,1 @@
-export { workProjects } from "@/portfolio";
+export { workProjects } from "@/site";

@@ -2,16 +2,21 @@ import { AboutSection } from "@/templates/classic/about-section";
 import { MediaCarousel } from "@/components/media/media-carousel";
 import { ScreenRow } from "@/components/media/screen-row";
 import { MarkdownBlogPostPage } from "@/components/blog/markdown-blog-post";
-import { portfolio } from "@/portfolio";
+import { profile } from "@/site";
+import { mediaMessages } from "@/components/media/messages";
+import { templateContext } from "@/core/template-context";
+import { classicContent } from "@/templates/classic/content";
+import { ClassicContentProvider } from "@/templates/classic/content-provider";
 import "@/templates/classic/styles.css";
 import "@/styles/blogs.css";
 import { CarouselStates } from "./carousel-states";
 
-const portrait = portfolio.hero.portraits[0];
+const portrait = profile.hero.portraits[0];
 const images = [
   { src: portrait, alt: "Portrait test artwork" },
-  { src: "/media/brink-work-desktop.jpg", alt: "Landscape test artwork" },
+  { src: "/assets/demo/photo-wide.svg", alt: "Landscape test artwork" },
 ];
+const messages = mediaMessages("en");
 const screens = (count: number) =>
   Array.from({ length: count }, (_, index) => ({
     src: portrait,
@@ -29,24 +34,39 @@ export default function VisualFixtures() {
         className="container"
         style={{ paddingTop: 100 }}
       >
-        <CarouselStates images={images} />
+        <CarouselStates images={images} messages={messages} />
       </section>
       <section id="fixture-single" className="container">
-        <MediaCarousel images={images.slice(0, 1)} />
+        <MediaCarousel images={images.slice(0, 1)} messages={messages} />
       </section>
       <section id="fixture-empty">
-        <MediaCarousel images={[]} />
+        <MediaCarousel images={[]} messages={messages} />
       </section>
       <section id="fixture-screens" className="container">
-        <ScreenRow screens={screens(3)} label="Three screens" />
+        <ScreenRow
+          screens={screens(3)}
+          label="Three screens"
+          messages={messages}
+        />
       </section>
       <section id="fixture-screens-many" className="container">
-        <ScreenRow screens={screens(5)} label="Five screens" />
+        <ScreenRow
+          screens={screens(5)}
+          label="Five screens"
+          messages={messages}
+        />
       </section>
       <section id="fixture-screens-single" className="container">
-        <ScreenRow screens={screens(1)} frame="none" label="One screen" />
+        <ScreenRow
+          screens={screens(1)}
+          frame="none"
+          label="One screen"
+          messages={messages}
+        />
       </section>
-      <AboutSection />
+      <ClassicContentProvider value={classicContent(templateContext)}>
+        <AboutSection />
+      </ClassicContentProvider>
       <MarkdownBlogPostPage
         post={{
           kind: "markdown",

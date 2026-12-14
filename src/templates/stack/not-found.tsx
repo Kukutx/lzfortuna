@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { TemplateModule } from "@/core/contracts";
+import type { TemplateModule } from "@/extension";
 import { stackLabels } from "./data";
 import { Shell } from "./blog";
 import s from "./stack.module.css";

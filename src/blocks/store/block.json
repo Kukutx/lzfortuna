@@ -1,0 +1,336 @@
+{
+  "$schema": "../../core/block.schema.json",
+  "key": "store",
+  "empty": {
+    "locations": []
+  },
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["locations"],
+    "description": "A shop or small business: its locations, how to reach it, what it sells and its service prices. Optional; store templates require it and personal templates ignore it.",
+    "properties": {
+      "tagline": {
+        "type": "string",
+        "description": "One line under the brand name, such as what the shop is."
+      },
+      "hoursSummary": {
+        "type": "string",
+        "minLength": 1,
+        "description": "The hours on one line for the footer when every location keeps the same ones, such as Lun–sab 09:00–13:00 e 14:30–19:30, domenica chiuso. Built from the hours when omitted."
+      },
+      "contact": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{6,14}$",
+            "description": "Main phone for calls."
+          },
+          "displayPhone": {
+            "type": "string",
+            "description": "The phone as visitors read it, such as 300 123 4567."
+          },
+          "whatsapp": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{6,14}$",
+            "description": "WhatsApp number; visitors open a chat with it, optionally with a message already written."
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/storeLink"
+            },
+            "description": "Other channels such as TikTok, Instagram or a map."
+          }
+        }
+      },
+      "locations": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "name", "city"],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tagline": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string",
+              "description": "One sentence about this location for pages that list every location, such as the catalog."
+            },
+            "notes": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "A sentence for one page alone, in place of note there: what this location offers for the catalog, or for the services.",
+              "properties": {
+                "catalog": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "services": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "street": {
+              "type": "string",
+              "description": "Street and number. Leave empty while unknown: pages then invite visitors to ask, and no map link is made."
+            },
+            "postalCode": {
+              "type": "string"
+            },
+            "city": {
+              "type": "string",
+              "minLength": 1
+            },
+            "region": {
+              "type": "string",
+              "description": "Province, state or region code."
+            },
+            "country": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$",
+              "description": "ISO 3166-1 alpha-2 code, such as IT."
+            },
+            "hours": {
+              "type": "string",
+              "description": "Opening hours as visitors read them."
+            },
+            "openingHours": {
+              "type": "array",
+              "description": "Opening hours in a form machines can read: lets a template say whether the shop is open now and publish them in structured data. Times use the site time zone (site.location.timeZone); several entries per day describe a lunch break.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["days", "opens", "closes"],
+                "properties": {
+                  "days": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "enum": ["mo", "tu", "we", "th", "fr", "sa", "su"]
+                    }
+                  },
+                  "opens": {
+                    "type": "string",
+                    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                  },
+                  "closes": {
+                    "type": "string",
+                    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                  }
+                }
+              }
+            },
+            "phone": {
+              "type": "string",
+              "pattern": "^\\+[1-9][0-9]{6,14}$",
+              "description": "This location's own phone, if it publishes one."
+            },
+            "primary": {
+              "type": "boolean",
+              "description": "The location visitors contact first."
+            },
+            "highlights": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "What a visitor finds here, in plain words."
+            },
+            "image": {
+              "$ref": "#/$defs/localImage"
+            },
+            "imageAlt": {
+              "type": "string",
+              "description": "What the photo shows, for screen readers."
+            },
+            "imageCredit": {
+              "type": "string",
+              "description": "Credit shown on the photo when its source requires one, such as Foto: Google Maps."
+            },
+            "links": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/storeLink"
+              }
+            },
+            "mapName": {
+              "type": "string",
+              "description": "The name this location goes by on maps, when it differs from its name here."
+            }
+          }
+        }
+      },
+      "catalog": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "categories"],
+        "description": "Kinds of products, without prices or stock. A store template may give it its own page.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "intro": {
+            "type": "string"
+          },
+          "image": {
+            "$ref": "#/$defs/localImage"
+          },
+          "imageAlt": {
+            "type": "string"
+          },
+          "cardTitle": {
+            "type": "string",
+            "description": "Shorter title for this page's card on the home page; the title when omitted."
+          },
+          "cardText": {
+            "type": "string",
+            "description": "Shorter text for this page's card on the home page; the intro when omitted."
+          },
+          "imageLabel": {
+            "type": "string",
+            "description": "A short label shown on the picture, such as that it is illustrative."
+          },
+          "note": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": {
+                  "type": "string"
+                },
+                "image": {
+                  "$ref": "#/$defs/localImage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "services": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "groups"],
+        "description": "Services with reference prices, such as a tailoring price list. A store template may give it its own page.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "intro": {
+            "type": "string"
+          },
+          "image": {
+            "$ref": "#/$defs/localImage"
+          },
+          "imageAlt": {
+            "type": "string"
+          },
+          "cardTitle": {
+            "type": "string",
+            "description": "Shorter title for this page's card on the home page; the title when omitted."
+          },
+          "cardText": {
+            "type": "string",
+            "description": "Shorter text for this page's card on the home page; the intro when omitted."
+          },
+          "imageLabel": {
+            "type": "string",
+            "description": "A short label shown on the picture, such as that it is illustrative."
+          },
+          "note": {
+            "type": "string",
+            "description": "Shown with the prices, such as that they are indicative."
+          },
+          "groups": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "name", "items"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]*$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "items": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["name", "price"],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "price": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "note": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "storeLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "href"],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "href": {
+          "type": "string",
+          "pattern": "^(https://|mailto:|tel:|/(?!/))[^\\s\\\\]*$"
+        }
+      }
+    }
+  }
+}

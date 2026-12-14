@@ -2,10 +2,7 @@ import { resolveChromePath } from "./chrome.mjs";
 import { chromium } from "playwright-core";
 import fs from "node:fs/promises";
 import { installServiceFixtures } from "./service-fixtures.mjs";
-import {
-  disabledDemoRoutes as resolveDisabledDemoRoutes,
-  publicationRoutes,
-} from "./blog-routes.mjs";
+import { publicationRoutes, unpublishedRoutes } from "./blog-routes.mjs";
 import { qaTemplate } from "./template.mjs";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:4181";
@@ -16,8 +13,7 @@ const template = qaTemplate();
 // carries its own sentence; other templates are held to the shared contract.
 const homeScrollModelOk = (item) =>
   template.classic ? item.homeScrollModel?.ok === true : true;
-const disabledRoutes = await resolveDisabledDemoRoutes();
-const demoRoutesEnabled = disabledRoutes.length === 0;
+const absentRoutes = await unpublishedRoutes();
 const viewports = [
   { name: "desktop", width: 1440, height: 1000 },
   { name: "mobile", width: 390, height: 844 },
@@ -221,28 +217,25 @@ const notFoundOk =
   notFound.status === 404 &&
   (!template.classic || notFoundHtml.includes("This page wandered off.")) &&
   notFoundHtml.includes("noindex");
-const disabledDemoRouteStatuses = demoRoutesEnabled
-  ? {}
-  : Object.fromEntries(
-      await Promise.all(
-        disabledRoutes.map(async (route) => {
-          const response = await fetch(base + route, { redirect: "manual" });
-          return [route, response.status];
-        }),
-      ),
-    );
-const demoRoutesOk =
-  demoRoutesEnabled ||
-  Object.values(disabledDemoRouteStatuses).every((status) => status === 404);
+const unpublishedRouteStatuses = Object.fromEntries(
+  await Promise.all(
+    absentRoutes.map(async (route) => {
+      const response = await fetch(base + route, { redirect: "manual" });
+      return [route, response.status];
+    }),
+  ),
+);
+const unpublishedRoutesOk = Object.values(unpublishedRouteStatuses).every(
+  (status) => status === 404,
+);
 const endpointChecks = {
   robots: robots.status,
   sitemap: sitemap.status,
   manifest: manifest.status,
   notFound: notFound.status,
   notFoundOk,
-  demoRoutesEnabled,
-  disabledDemoRouteStatuses,
-  demoRoutesOk,
+  unpublishedRouteStatuses,
+  unpublishedRoutesOk,
 };
 
 const failures = report.filter(
@@ -281,7 +274,7 @@ const endpointsOk =
   sitemap.status === 200 &&
   manifest.status === 200 &&
   notFoundOk &&
-  demoRoutesOk;
+  unpublishedRoutesOk;
 const summary = {
   checks: report.length,
   passed: report.length - failures.length,

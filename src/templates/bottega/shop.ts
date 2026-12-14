@@ -1,4 +1,4 @@
-import type { StoreView, TemplateContext } from "@/core/contracts";
+import type { StoreView, TemplateContext } from "@/extension";
 import manifest from "./manifest.json";
 import {
   bottegaCopy,
@@ -7,7 +7,7 @@ import {
   type BottegaCopy,
   type BottegaOptions,
 } from "./copy";
-import { DAYS, dayName, type Day } from "./hours";
+import { hoursText } from "@/lib/places";
 
 export type Location = StoreView["locations"][number];
 export type NavItem = { href: string; label: string };
@@ -80,57 +80,9 @@ export function shopOf(context: TemplateContext) {
 
 export type Shop = ReturnType<typeof shopOf>;
 
-/** "Street, 00000 City (XX)"; empty while the street is unknown. */
-export function fullAddress(location: Location): string {
-  if (!location.street) return "";
-  const place = [location.postalCode, location.city].filter(Boolean).join(" ");
-  return `${location.street}, ${place}${location.region ? ` (${location.region})` : ""}`;
-}
-
-/** A map search for a location, only once its street is known. The name it
- * goes by on maps finds the shop itself, so it leads the search when set. */
-export function mapsUrl(location: Location): string | undefined {
-  if (!location.street) return undefined;
-  const query = location.mapName
-    ? [location.mapName, location.city]
-    : [
-        location.street,
-        [location.postalCode, location.city].filter(Boolean).join(" "),
-        location.region,
-      ].filter(Boolean);
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query.join(", "))}`;
-}
-
-/** Hours as written, or, without that, as the machine-readable hours read:
- * one line for each set of days, then its time ranges. */
-export function hoursText(location: Location, locale: string): string {
-  if (location.hours) return location.hours;
-  const groups = new Map<string, string[]>();
-  for (const entry of location.openingHours ?? []) {
-    const days = DAYS.filter((day) => entry.days.includes(day));
-    const key = days.join(",");
-    groups.set(key, [...(groups.get(key) ?? []), `${entry.opens}–${entry.closes}`]);
-  }
-  const lines: string[] = [];
-  for (const [key, ranges] of groups) {
-    const days = key.split(",") as Day[];
-    const runs: Day[][] = [];
-    for (const day of days) {
-      const last = runs.at(-1);
-      if (last && DAYS.indexOf(last.at(-1)!) + 1 === DAYS.indexOf(day)) last.push(day);
-      else runs.push([day]);
-    }
-    const label = runs
-      .map((run) =>
-        run.length > 2
-          ? `${dayName(run[0], locale)}–${dayName(run.at(-1)!, locale)}`
-          : run.map((day) => dayName(day, locale)).join(", "),
-      )
-      .join(", ");
-    lines.push(label.charAt(0).toLocaleUpperCase(locale) + label.slice(1), ...ranges.sort());
-  }
-  return lines.join("\n");
-}
+// Address, map and hours wording is shared with other store templates and
+// the map plugin.
+export { fullAddress, hoursText, mapsUrl } from "@/lib/places";
 
 /** Opening hours, one line per row as written. A row that starts with a digit
  * is a time range and reads large; a closing remark after the last range
@@ -174,12 +126,8 @@ export function cities(locations: readonly Location[]) {
   return [...new Set(locations.map((location) => location.city))];
 }
 
-/** External links open in a new tab; tel:, mailto: and site paths do not. */
-export function external(href: string) {
-  return /^https?:\/\//.test(href)
-    ? { target: "_blank", rel: "noopener noreferrer" }
-    : {};
-}
+// External links open in a new tab; tel:, mailto: and site paths do not.
+export { external } from "@/lib/links";
 
 type Segment = TemplateContext["introduction"]["summary"][number];
 

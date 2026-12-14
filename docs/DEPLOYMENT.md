@@ -4,7 +4,7 @@ FolioWeave follows standard Next.js deployment conventions. A deployment is a pu
 
 ## Before deploying
 
-Set the canonical URL in `portfolio.json`:
+Set the canonical URL in `site.json`:
 
 ```json
 {
@@ -13,8 +13,6 @@ Set the canonical URL in `portfolio.json`:
   }
 }
 ```
-
-For a personal site, normally keep `features.demoRoutes: false` so bundled examples and the demo podcast API are not published.
 
 Run:
 
@@ -62,7 +60,8 @@ host's `origin` (else `site.origin`) for canonical links, the sitemap, social
 cards and JSON-LD, so every copy of the site points at itself. Credentials
 never live in the repository: each provider's CLI keeps its own sign-in
 (`wrangler login`, `vercel login`, `firebase login`), and CI passes
-`CLOUDFLARE_API_TOKEN`, `VERCEL_TOKEN` or `FIREBASE_TOKEN` instead.
+`CLOUDFLARE_API_TOKEN`, `VERCEL_TOKEN` or a Firebase service account key
+(`GOOGLE_APPLICATION_CREDENTIALS`) instead.
 
 | Host | How the site runs | Free plan notes |
 | --- | --- | --- |
@@ -73,11 +72,16 @@ never live in the repository: each provider's CLI keeps its own sign-in
 `scripts/deploy.mjs` writes each host's configuration from the profile at
 deploy time (`wrangler.generated.json`, `firebase.generated.json`), so nothing
 host-specific is committed besides `open-next.config.ts` and
-`cloudflare-worker.mjs`. Next's content-hashed build output
+`cloudflare-worker.mjs`. Every response carries the same security headers
+(`src/config/security-headers.mjs`) on every host: Next sends them for pages,
+Firebase for every file, and on Cloudflare the deploy writes them into
+`.open-next/assets/_headers`, because Workers serve public files and Next's
+build output without running the Worker. Next's content-hashed build output
 (`/_next/static/`) is cached for a year on every host: the Firebase
-configuration says so, and on Cloudflare the deploy writes
-`.open-next/assets/_headers` (Workers otherwise serve assets with
-`max-age=0`). The Worker entry, `cloudflare-worker.mjs`, wraps the adapter's
+configuration says so, and on Cloudflare the same `_headers` file does
+(Workers otherwise serve assets with `max-age=0`). On Firebase the policy lets
+the browser reach the weather service only when the profile shows the
+weather. The Worker entry, `cloudflare-worker.mjs`, wraps the adapter's
 Worker so optimised images (`/_next/image`) are cached as Next caches them,
 four hours and then revalidated; the adapter sends no `Cache-Control` for
 them. Build the Cloudflare
@@ -85,10 +89,43 @@ adapter on Linux or macOS (CI or a Linux machine): it does not support
 Windows. Adding a host is one entry in the schema's `deployment.providers`,
 one step in `scripts/deploy.mjs` and a row here.
 
-A route handler that answers live is named `route.server.ts` (the weather,
-the demo podcasts): hosts that run the app serve it, and the static export
+A route handler that answers live is named `route.server.ts` (such as the
+weather): hosts that run the app serve it, and the static export
 leaves it out. Every other handler and metadata route (manifest, robots,
 sitemap) is marked `force-static`, which `qa/deploy.test.mjs` checks.
+
+### Deploying from GitHub Actions
+
+Vercel builds from Git by itself. For Cloudflare or Firebase,
+`.github/workflows/deploy.yml` publishes `personal` after CI has passed on
+the push a merge made to it, so only a validated revision goes live; Windows
+users get the Linux build the Cloudflare adapter needs. It also runs by hand
+(Actions → Deploy → Run workflow, on `personal`). Turn it on in the
+repository's settings, under Secrets and variables → Actions:
+
+- Variable `DEPLOY_PROVIDER`: `cloudflare` or `firebase`, one of the hosts
+  under `deployment.providers`.
+- Secret `CLOUDFLARE_API_TOKEN`: a Cloudflare API token from the account in
+  `accountId`, made from the "Edit Cloudflare Workers" template. Or, for
+  Firebase, `FIREBASE_SERVICE_ACCOUNT`: the JSON key of a service account
+  with the Firebase Hosting Admin and API Keys Viewer roles (Google Cloud
+  console → IAM → Service accounts → Keys). A `FIREBASE_TOKEN` from `firebase login:ci` still works,
+  but Firebase has deprecated those tokens and plans to remove them.
+
+Without the variable, or with `vercel`, the workflow does nothing, so forks,
+clones and sites that only Vercel serves never try to publish; any other value
+stops it with an error. A site that moves to Vercel alone deletes the variable
+and the host's token, and removes the old host from `deployment.providers`. Secrets stay encrypted in a public repository too. The job runs in the
+`production` environment, which GitHub creates on its first run: under
+Settings → Environments → production, keep the token there instead of among
+the repository's secrets and limit its deployment branches to `personal` and
+the repository's default branch, so no other branch's workflow can read it.
+Both are needed: GitHub runs the deploy that a finished CI run starts on the
+default branch (`workflow_run` events carry its ref), and the manual one on
+`personal`. `DEPLOY_PROVIDER` stays a repository variable, because the job's
+condition is read before the environment applies. The deploy downloads the
+hosts' CLIs at a pinned major version (`HOST_CLIS` in
+`scripts/npm-command.mjs`).
 
 ### Moved addresses
 
@@ -106,6 +143,33 @@ permanently; `subpaths` also moves everything under it:
 Hosts that run the app get them through `next.config.ts` (308); Firebase gets
 them in `firebase.generated.json` (301). A destination that is itself
 redirected is refused.
+
+### HTTPS only (HSTS)
+
+Every host sends `Strict-Transport-Security: max-age=63072000`: browsers that
+have visited the site reach it over HTTPS only for two years. It covers the
+site's own host, not its subdomains, so a business whose other subdomains
+(a shop, a booking page, a router's admin page) still use plain HTTP keeps
+them working. A site that serves every subdomain over HTTPS can widen the
+rule in `deployment.hsts`:
+
+```json
+"hsts": { "includeSubDomains": true, "preload": true }
+```
+
+- `includeSubDomains`: the rule covers every subdomain too. Browsers keep it
+  for `maxAge` seconds, so a subdomain added later without HTTPS stays
+  unreachable for them until then.
+- `preload`: also marks the domain for the browsers' built-in list. It needs
+  `includeSubDomains` and a `maxAge` of at least a year, and the domain still
+  has to be submitted at [hstspreload.org](https://hstspreload.org). Leaving
+  the list takes months, so turn it on only for a domain that will stay on
+  HTTPS everywhere.
+- `maxAge`: seconds browsers remember the rule. A short value (300) is a safe
+  way to try it; `0` tells browsers to forget it.
+
+The setting reaches every host from the same place
+(`src/site/headers.generated.json`, written by `npm run content:build`).
 
 ## Vercel
 
@@ -126,6 +190,14 @@ governance, workflow, unknown path, or unavailable parent commit proceeds with a
 normal build. This reduces redundant preview/production build work without
 changing which branch owns production.
 
+Branches that automation opens (`claude/**`, `dependabot/**`) create no Vercel
+deployment at all (`git.deploymentEnabled`); CI validates them. Every push
+otherwise creates a deployment in each Vercel project connected to the
+repository, an ignored build included, and the Hobby plan allows 100
+deployments a day for the whole account. Without this, a busy day of automated
+pull requests could leave a merge into `personal` unable to deploy until the
+next day. Branches people push still get previews.
+
 When the ignore policy changes, verify it with both a documentation-only commit
 and a deployable change: the former should be reported by Vercel as ignored or
 skipped, while the latter must still build normally.
@@ -137,7 +209,7 @@ After attaching a custom domain, update `site.origin`, rebuild, and redeploy so 
 Each template has a public demo in its own Vercel project: `folioweave-classic`,
 `folioweave-refract-light` and `folioweave-refract-dark`. None has a branch of
 its own. A demo is the shared code with a demo profile
-(`governance/demo-portfolio.json` for Classic, `governance/templates/` for
+(`governance/demo-site.json` for Classic, `governance/templates/` for
 Refract), staged as an isolated snapshot. It can be uploaded by hand with the
 Vercel CLI:
 
@@ -148,7 +220,7 @@ npm run demo:deploy -- dark
 ```
 
 Add `--preview` to upload without promoting to production. The command never
-reads or writes `portfolio.json` or author media, works from any branch, and
+reads or writes `site.json` or author media, works from any branch, and
 removes its snapshot when it finishes.
 
 The three projects are also connected to this repository, so they redeploy
@@ -158,7 +230,7 @@ project carries two environment variables, `FOLIO_DEMO` (`classic`, `light` or
 `scripts/demo-stage.mjs` before the build; in a project that names a demo it
 writes that demo's profile, artwork and sample writing into the host's checkout,
 and in every other project it does nothing. It refuses to run outside a Vercel
-build, because it replaces `portfolio.json`. Demo projects build `main` and
+build, because it replaces `site.json`. Demo projects build `main` and
 `develop` only; other branches and pull requests are skipped.
 
 ## Other Next.js hosts

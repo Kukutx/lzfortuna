@@ -4,7 +4,7 @@ import {
   registerFloatingSurface,
   refreshFloatingLayout,
   claimFloatingPanel,
-} from "../src/core/floating-surfaces.ts";
+} from "../src/extension/floating-surfaces.ts";
 
 test("floating registry coalesces work, restores anchors and releases its last observer/listeners", () => {
   const originals = new Map();

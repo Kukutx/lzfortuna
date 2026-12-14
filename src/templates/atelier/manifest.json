@@ -1,0 +1,345 @@
+{
+  "id": "atelier",
+  "name": "Atelier",
+  "description": "A calm site for a business that works by appointment, such as a hair or beauty salon, a barber or a therapy studio: services and prices, the team, finished work, answers to common questions, hours and a booking button on every page.",
+  "translations": {
+    "it": {
+      "description": "Un sito sobrio per chi lavora su appuntamento, come parrucchieri, centri estetici, barbieri o studi: servizi e prezzi, il team, i lavori, le domande frequenti, gli orari e il pulsante per prenotare su ogni pagina."
+    },
+    "zh": {
+      "description": "给预约制小店的简洁网站，如美发、美容、理发或工作室：服务与价格、团队、作品、常见问题、营业时间，每页都有预约按钮。"
+    }
+  },
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "category": "store",
+  "requires": ["store"],
+  "entries": {
+    "Layout": "layout.tsx",
+    "Home": "home.tsx",
+    "BlogIndex": "blog-index.tsx",
+    "BlogPost": "blog-post.tsx",
+    "BlogTag": "blog-tag.tsx",
+    "NotFound": "not-found.tsx"
+  },
+  "pages": [
+    {
+      "id": "prices",
+      "entry": "prices.tsx",
+      "path": "prices",
+      "pathOption": "pricesPath",
+      "requires": "store.services"
+    }
+  ],
+  "slots": ["site.top", "site.floating", "site.footer", "article.after"],
+  "sections": [
+    "home",
+    "services",
+    "steps",
+    "team",
+    "work",
+    "quotes",
+    "faq",
+    "stores",
+    "contact"
+  ],
+  "optionsSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "description": "Interface wording follows the site locale: Italian for it-*, Chinese for zh-*, English otherwise (see copy.ts). Every entry can be overridden under labels.",
+    "properties": {
+      "pricesPath": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "description": "Address of the price list page (store.services), without slashes, such as listino. Default: prices."
+      },
+      "palette": {
+        "enum": ["sand", "sage", "ink"],
+        "description": "sand: warm white and clay. sage: pale green-grey and deep sage. ink: near-black with a soft blush. Default: sand."
+      },
+      "reserveHref": {
+        "type": "string",
+        "pattern": "^(https://|tel:|mailto:|#[a-z][a-z0-9-]*$|/)",
+        "maxLength": 500,
+        "description": "Where \"Book an appointment\" leads. Default: the booking plugin's form when it is enabled, otherwise WhatsApp with a message already started, otherwise a call."
+      },
+      "businessType": {
+        "enum": [
+          "HealthAndBeautyBusiness",
+          "HairSalon",
+          "BeautySalon",
+          "NailSalon",
+          "DaySpa",
+          "TattooParlor",
+          "Physiotherapy",
+          "LocalBusiness"
+        ],
+        "description": "What search engines are told the business is (a schema.org type). Default: HealthAndBeautyBusiness."
+      },
+      "priceRange": {
+        "type": "string",
+        "maxLength": 10,
+        "description": "Price level for search engines, such as €€."
+      },
+      "heroImage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["src", "alt"],
+        "properties": {
+          "src": {
+            "type": "string",
+            "pattern": "^/[^/]",
+            "maxLength": 300,
+            "description": "A picture under public/, such as /assets/studio/room.jpg."
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "What the picture shows, for readers who cannot see it."
+          }
+        },
+        "description": "The picture beside the name on the home page. Without one, the opening shows today's hours instead."
+      },
+      "servicesPreview": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 12,
+        "description": "How many services of each price-list group the home page shows before \"Full price list\". 0 hides the section. Default: 4."
+      },
+      "steps": {
+        "type": "array",
+        "maxItems": 5,
+        "description": "How an appointment works, shown on the home page and the price list. An empty list hides them.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title"],
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "detail": {
+              "type": "string",
+              "maxLength": 400
+            }
+          }
+        }
+      },
+      "team": {
+        "type": "array",
+        "maxItems": 12,
+        "description": "The people clients meet. Without a picture, their initials stand in.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "role": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "bio": {
+              "type": "string",
+              "maxLength": 400
+            },
+            "image": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src", "alt"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "pattern": "^/[^/]",
+                  "maxLength": 300,
+                  "description": "A picture under public/, such as /assets/studio/room.jpg."
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "What the picture shows, for readers who cannot see it."
+                }
+              }
+            }
+          }
+        }
+      },
+      "gallery": {
+        "type": "array",
+        "maxItems": 12,
+        "description": "Pictures of finished work.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["src", "alt"],
+          "properties": {
+            "src": {
+              "type": "string",
+              "pattern": "^/[^/]",
+              "maxLength": 300,
+              "description": "A picture under public/, such as /assets/studio/room.jpg."
+            },
+            "alt": {
+              "type": "string",
+              "maxLength": 300,
+              "description": "What the picture shows, for readers who cannot see it."
+            },
+            "caption": {
+              "type": "string",
+              "maxLength": 140
+            }
+          }
+        }
+      },
+      "quotes": {
+        "type": "array",
+        "maxItems": 6,
+        "description": "Short words from clients. An empty list hides the section.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text", "author"],
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
+            },
+            "author": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "source": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "faqs": {
+        "type": "array",
+        "maxItems": 12,
+        "description": "Questions clients ask before booking, each opening to its answer; also given to search engines as FAQPage data.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["question", "answer"],
+          "properties": {
+            "question": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "answer": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1200
+            }
+          }
+        }
+      },
+      "legal": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Company details for the footer. Italian businesses must show their VAT number (P.IVA) on their website.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "vat": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "registry": {
+            "type": "string",
+            "maxLength": 140
+          }
+        }
+      },
+      "labels": {
+        "type": "object",
+        "description": "Interface wording. {time} and {day} in the status lines and {year} in copyright are filled in.",
+        "propertyNames": {
+          "enum": [
+            "skipToContent",
+            "mainNavigation",
+            "mobileNavigation",
+            "footerNavigation",
+            "footerExplore",
+            "quickContact",
+            "openMenu",
+            "closeMenu",
+            "backToHomeLabel",
+            "navPrices",
+            "navTeam",
+            "navWork",
+            "navVisit",
+            "navContact",
+            "navWriting",
+            "book",
+            "bookShort",
+            "bookMessage",
+            "call",
+            "whatsapp",
+            "email",
+            "servicesEyebrow",
+            "allPrices",
+            "stepsEyebrow",
+            "stepsTitle",
+            "teamEyebrow",
+            "teamTitle",
+            "workEyebrow",
+            "quotesEyebrow",
+            "faqEyebrow",
+            "visitEyebrow",
+            "visitTitle",
+            "hours",
+            "address",
+            "phone",
+            "closed",
+            "directions",
+            "addressPending",
+            "statusOpen",
+            "statusOpensLater",
+            "statusReopens",
+            "statusClosedToday",
+            "tomorrow",
+            "contactEyebrow",
+            "contactTitle",
+            "contactText",
+            "follow",
+            "pricesEyebrow",
+            "cookieSettings",
+            "writeToUs",
+            "vatLabel",
+            "copyright",
+            "allArticles",
+            "articleTopics",
+            "allTopics",
+            "noArticles",
+            "minRead",
+            "onThisPage",
+            "backToTop",
+            "notFoundEyebrow",
+            "notFoundTitle",
+            "notFoundText",
+            "notFoundHome"
+          ]
+        },
+        "additionalProperties": {
+          "type": "string",
+          "maxLength": 400
+        }
+      }
+    }
+  },
+  "preview": "preview.webp"
+}

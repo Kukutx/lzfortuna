@@ -27,6 +27,46 @@ function validEditor(value: unknown): value is EditorState {
 
 const keyFor = (serverURL: string) => `fw:comments:session:${serverURL}`;
 
+/** The article's address without the returned token or a fragment: the
+ * address a sign-in returns to. A service that appends `?token=` to an
+ * address with a fragment would put it inside the fragment instead. */
+function returnAddress() {
+  const url = new URL(location.href);
+  url.searchParams.delete("token");
+  url.hash = "";
+  return url;
+}
+
+/** The sign-in this tab started from this article, while it is still valid. */
+function readRedirect(serverURL: string, articleId: string) {
+  const key = `${keyFor(serverURL)}:redirect`;
+  const redirect = JSON.parse(sessionStorage.getItem(key) ?? "null");
+  if (!redirect) return null;
+  if (!(redirect.expiresAt > Date.now())) {
+    sessionStorage.removeItem(key);
+    return null;
+  }
+  return redirect.returnTo === returnAddress().href &&
+    redirect.articleId === articleId
+    ? (redirect as { editor?: unknown })
+    : null;
+}
+
+/** True when a sign-in has just returned here (the service's `?token=`) or
+ * one started from this article is still pending: the discussion then opens
+ * at once, so the token leaves the address bar and the draft comes back
+ * without the reader scrolling down to it. */
+export function returningFromLogin(serverURL: string, articleId: string) {
+  try {
+    return (
+      new URL(location.href).searchParams.has("token") ||
+      readRedirect(serverURL, articleId) !== null
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** Same-tab login works with strict COOP headers and mobile popup blockers. */
 export function useCommentSession(
   serverURL: string,
@@ -47,26 +87,22 @@ export function useCommentSession(
     const key = keyFor(serverURL);
     let token: string | undefined;
     let editor: EditorState | undefined;
+    // A returned token is a bearer credential: it never stays in the address
+    // (history, a copied link), even when it is not accepted.
+    const address = new URL(location.href);
+    const returnedToken = address.searchParams.get("token");
+    if (returnedToken !== null) {
+      address.searchParams.delete("token");
+      history.replaceState(history.state, "", address.href);
+    }
     if (!resumed.current)
       try {
         const stored = JSON.parse(sessionStorage.getItem(key) ?? "null");
-        const redirect = JSON.parse(
-          sessionStorage.getItem(`${key}:redirect`) ?? "null",
-        );
-        const current = new URL(location.href);
-        const returnedToken = current.searchParams.get("token");
-        current.searchParams.delete("token");
-        if (
-          redirect?.returnTo === current.href &&
-          redirect.articleId === articleId &&
-          redirect.expiresAt > Date.now()
-        ) {
+        const redirect = readRedirect(serverURL, articleId);
+        if (redirect) {
           sessionStorage.removeItem(`${key}:redirect`);
           editor = validEditor(redirect.editor) ? redirect.editor : undefined;
-          if (returnedToken) {
-            token = returnedToken;
-            history.replaceState(history.state, "", current.href);
-          }
+          if (returnedToken) token = returnedToken;
         } else if (
           stored?.expiresAt > Date.now() &&
           typeof stored.token === "string"
@@ -116,8 +152,7 @@ export function useCommentSession(
   function login(editor: EditorState) {
     if (!enabled) return;
     try {
-      const returnTo = new URL(location.href);
-      returnTo.searchParams.delete("token");
+      const returnTo = returnAddress();
       sessionStorage.setItem(
         `${keyFor(serverURL)}:redirect`,
         JSON.stringify({

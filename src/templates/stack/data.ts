@@ -2,11 +2,13 @@
 // wording the profile has no field for (section labels, the visitor's side of the conversation,
 // button text) comes from the template options, defaulting to the original's design wording.
 
-import type { TemplateContext } from "@/core/contracts";
+import type { TemplateContext } from "@/extension";
 import type { BlogPostSummary } from "@/blog/types";
-import { mediaDimensions } from "@/portfolio/media";
+import { mediaDimensions } from "@/site/media";
+import { pic, type Pic } from "./images";
 
-export type Preview = { src: string; ratio: number };
+/** The floating site preview: its picture and the picture's width / height. */
+export type Preview = Pic & { ratio: number };
 
 export type StackLabels = {
   est: string;
@@ -26,10 +28,15 @@ export type StackLabels = {
   shotWith: string;
   seeMore: string;
   copy: string;
+  copied: string;
   submit: string;
+  nameLabel: string;
+  emailLabel: string;
+  messageLabel: string;
   namePlaceholder: string;
   emailPlaceholder: string;
   messagePlaceholder: string;
+  formOpened: string;
   endingNote: string;
   showPhotos: string;
   hidePhotos: string;
@@ -52,7 +59,11 @@ export type StackChat = {
   goodbye: string;
 };
 
+/** Light, dark, or the visitor's system setting. */
+export type StackAppearance = "light" | "dark" | "auto";
+
 export type StackOptions = {
+  appearance?: StackAppearance;
   established?: string;
   labels?: Partial<StackLabels>;
   chat?: Partial<StackChat>;
@@ -86,10 +97,15 @@ export const DEFAULT_LABELS: StackLabels = {
   shotWith: "Shot with",
   seeMore: "See more on IG",
   copy: "Copy",
+  copied: "Copied",
   submit: "Submit",
+  nameLabel: "Name",
+  emailLabel: "E-mail",
+  messageLabel: "Message",
   namePlaceholder: "John Doe",
   emailPlaceholder: "john@doe.com",
   messagePlaceholder: "Enter your message",
+  formOpened: "Your mail app opens with the message, ready to send.",
   endingNote: "Ending on a note I try to live by",
   showPhotos: "Show photos of",
   hidePhotos: "Hide photos of",
@@ -127,9 +143,26 @@ export type Bubble =
 
 export type BioSegment =
   | { text: string }
-  | { brand: { name: string; icon: string; href: string | null; preview: Preview | null } };
+  | { brand: { name: string; icon: Pic; href: string | null; preview: Preview | null } };
 
-export type FanCard = { src: string; alt: string; word: number; upright: boolean };
+export type FanCard = Pic & { alt: string; word: number; upright: boolean };
+
+// The width each picture is drawn at (see images.ts): the bio's logos and the row icons at a fixed size,
+// the hero's portraits (a row photo grows to 94 px), the fan's cards (about 270 px at full size, scaled
+// with the window below 780 px), the prints (162 px, a little larger while hovered) and the shuffle's
+// cards (333 px on a stage scaled to the column).
+const SIZES = {
+  logo: 16,
+  icon: 38,
+  avatar: "60px",
+  portrait: "94px",
+  fan: "(max-width: 780px) 36vw, 270px",
+  print: "(max-width: 660px) 26vw, 182px",
+  shuffle: "(max-width: 640px) 50vw, 333px",
+  preview: "204px",
+  cover: 46,
+  footer: 24,
+} as const;
 
 const imagesOf = (project: TemplateContext["projects"][number]) =>
   project.media.kind === "image"
@@ -150,7 +183,7 @@ function ratioOf(src: string): number | null {
 const previewOf = (src: string | undefined): Preview | null => {
   if (!src) return null;
   const ratio = ratioOf(src);
-  return ratio ? { src, ratio } : null;
+  return ratio ? { ...pic(src, SIZES.preview), ratio } : null;
 };
 
 /** The earliest four-digit year in the timeline, for "EST. 2022". */
@@ -159,6 +192,14 @@ function earliestYear(timeline: TemplateContext["biography"]["timeline"]) {
     .map((item) => Number(item.year.match(/\d{4}/)?.[0]))
     .filter((year) => Number.isFinite(year) && year > 0);
   return years.length ? String(Math.min(...years)) : null;
+}
+
+// Light unless the author asks: the profile's logos and icons are drawn for a white page, and a
+// transparent dark mark would vanish on the dark one.
+export const DEFAULT_APPEARANCE: StackAppearance = "light";
+
+export function appearanceOf(context: TemplateContext): StackAppearance {
+  return (context.options as StackOptions).appearance ?? DEFAULT_APPEARANCE;
 }
 
 export function stackLabels(context: TemplateContext): StackLabels {
@@ -178,8 +219,9 @@ export function buildStack(context: TemplateContext, posts: readonly BlogPostSum
     : [];
 
   // hero: the first portrait is the avatar, the next ones (up to four) are tucked behind it
-  const [avatar, ...rest] = context.introduction.portraits;
-  const photos = rest.slice(0, 4);
+  const [avatarSrc, ...rest] = context.introduction.portraits;
+  const avatar = avatarSrc ? pic(avatarSrc, SIZES.avatar) : null;
+  const photos = rest.slice(0, 4).map((src) => pic(src, SIZES.portrait));
 
   const projectLink = (id: string | undefined) => {
     const project = id ? projects.find((item) => item.id === id) : undefined;
@@ -195,7 +237,7 @@ export function buildStack(context: TemplateContext, posts: readonly BlogPostSum
       : {
           brand: {
             name: part.brand.name,
-            icon: part.brand.icon,
+            icon: pic(part.brand.icon, SIZES.logo),
             ...(part.brand.href ? { href: part.brand.href, preview: null } : projectLink(part.brand.project)),
           },
         },
@@ -222,7 +264,7 @@ export function buildStack(context: TemplateContext, posts: readonly BlogPostSum
       const image = pool[round];
       if (image && fan.length < 7) {
         const ratio = ratioOf(image.src);
-        fan.push({ src: image.src, alt: image.alt, word, upright: ratio !== null && ratio < 1 });
+        fan.push({ ...pic(image.src, SIZES.fan), alt: image.alt, word, upright: ratio !== null && ratio < 1 });
       }
     });
 
@@ -245,7 +287,7 @@ export function buildStack(context: TemplateContext, posts: readonly BlogPostSum
             return true;
           })
           .slice(0, 6)
-          .map((image) => ({ kind: "image" as const, src: image.src, label: image.alt || image.label }));
+          .map((image) => ({ kind: "image" as const, ...pic(image.src, SIZES.shuffle), label: image.alt || image.label }));
 
   const ventures = projects.map((project) => {
     const action = project.actions?.[0];
@@ -253,7 +295,7 @@ export function buildStack(context: TemplateContext, posts: readonly BlogPostSum
       id: project.id,
       name: project.name,
       sub: project.description,
-      icon: project.icon ?? null,
+      icon: project.icon ? pic(project.icon, SIZES.icon) : null,
       href: action?.href ?? null,
       newTab: action?.newTab,
       preview: previewOf(imagesOf(project)[0]?.src),
@@ -269,6 +311,7 @@ export function buildStack(context: TemplateContext, posts: readonly BlogPostSum
   const writing = posts.map((post) => ({
     id: post.slug,
     date: dateFormat.format(new Date(`${post.date.slice(0, 10)}T00:00:00Z`)),
+    datetime: post.date.slice(0, 10),
     title: post.title,
     href: post.href,
     mins: `${post.readingMinutes} ${labels.minutes}`,
@@ -279,7 +322,9 @@ export function buildStack(context: TemplateContext, posts: readonly BlogPostSum
     context.features.photography && context.photography.images.length
       ? {
           text: context.photography.intro,
-          photos: context.photography.images.slice(0, 4),
+          photos: context.photography.images
+            .slice(0, 4)
+            .map((image) => ({ ...pic(image.src, SIZES.print), alt: image.alt })),
           camera: options.camera ?? null,
           more: instagram ? { href: instagram.href, label: labels.seeMore } : null,
         }
@@ -335,7 +380,7 @@ export function buildStack(context: TemplateContext, posts: readonly BlogPostSum
     nav,
     name: identity.name,
     role: identity.role,
-    avatar: avatar ?? null,
+    avatar,
     photos,
     bio,
     story,
@@ -343,13 +388,15 @@ export function buildStack(context: TemplateContext, posts: readonly BlogPostSum
     words,
     fan,
     shuffle: shuffle.length >= 2 ? shuffle : [],
-    tools: options.tools ?? [],
+    tools: (options.tools ?? []).map((tool) => ({ name: tool.name, icon: pic(tool.icon, SIZES.icon) })),
     ventures,
     writing,
     personal,
     // Off unless the author asks: the pocket presents its art as the author's own work.
     art: options.art === true,
-    song: options.song ?? null,
+    song: options.song
+      ? { ...options.song, cover: options.song.cover ? pic(options.song.cover, SIZES.cover) : undefined }
+      : null,
     signature: options.signature?.strokes.length
       ? { ...options.signature, label: options.signature.label ?? `${identity.name}'s signature` }
       : null,
@@ -357,7 +404,11 @@ export function buildStack(context: TemplateContext, posts: readonly BlogPostSum
     chat,
     email,
     ending,
-    footer: { name: identity.name, avatar: avatar ?? null, timeZone: location.timeZone },
+    footer: {
+      name: identity.name,
+      avatar: avatarSrc ? pic(avatarSrc, SIZES.footer) : null,
+      timeZone: location.timeZone,
+    },
   };
 }
 

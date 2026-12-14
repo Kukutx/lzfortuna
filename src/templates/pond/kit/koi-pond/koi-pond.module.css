@@ -11,9 +11,10 @@
   outline: none;
 }
 
+/* the whole pond is the control: a ring just inside its edges, at 3:1 or more on either paper */
 .root:focus-visible {
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--ink, currentColor) 35%, transparent);
+  box-shadow: inset 0 0 0 2px
+    color-mix(in srgb, var(--ink, currentColor) 55%, transparent);
 }
 
 .canvas {
@@ -22,4 +23,17 @@
   width: 100%;
   height: 100%;
   display: block;
+  opacity: 0;
+}
+
+/* the pond starts once the page is idle (index.tsx) and its koi rise into view */
+.root[data-ready] .canvas {
+  opacity: 1;
+  transition: opacity 0.9s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root[data-ready] .canvas {
+    transition: none;
+  }
 }

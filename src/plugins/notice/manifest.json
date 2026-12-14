@@ -1,0 +1,104 @@
+{
+  "id": "notice",
+  "name": "Notice bar",
+  "description": "A line above the header for news with dates, such as holiday closures, special opening hours or an event. Each notice shows from its first to its last day in the site's time zone, without a rebuild, and visitors can close it.",
+  "translations": {
+    "zh": {
+      "name": "公告栏",
+      "description": "页眉上方的一行通知，适合有日期的消息，比如休假停业、临时营业时间或活动。每条通知按网站时区从开始日显示到结束日，到期自动出现和消失，不用重新发布；访客可以关闭。"
+    },
+    "it": {
+      "name": "Barra degli avvisi",
+      "description": "Una riga sopra l'intestazione per le notizie con una data, come la chiusura per ferie, gli orari speciali o un evento. Ogni avviso compare dal primo all'ultimo giorno nel fuso orario del sito, senza ripubblicare, e il visitatore può chiuderlo."
+    }
+  },
+  "setupHelp": "List each notice's text and its first and last day under notices (see docs/PLUGINS.md). Templates that list the site.top slot show it.",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "entry": "notice.tsx",
+  "slots": ["site.top"],
+  "budget": { "jsGzipBytes": 3000, "cssGzipBytes": 1200 },
+  "generateOptions": true,
+  "optionsSchema": {
+    "title": "NoticeOptions",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["notices"],
+    "properties": {
+      "notices": {
+        "type": "array",
+        "minItems": 1,
+        "description": "The notices, in the order they show when several fall on the same day.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text"],
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240,
+              "description": "One or two short sentences, such as “Closed for the holidays from 10 to 24 August; we reopen on the 25th.”"
+            },
+            "from": {
+              "$ref": "#/$defs/date",
+              "description": "The first day it shows (YYYY-MM-DD) in the site's time zone; from now when absent."
+            },
+            "until": {
+              "$ref": "#/$defs/date",
+              "description": "The last day it shows (YYYY-MM-DD); until it is removed when absent."
+            },
+            "tone": {
+              "enum": ["info", "important"],
+              "default": "info",
+              "description": "info: quiet, in the page's colours. important: in the accent colour, for closures and changes to opening hours."
+            },
+            "link": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["href", "label"],
+              "description": "A link after the text, such as to the booking form or the event's page.",
+              "properties": {
+                "href": {
+                  "type": "string",
+                  "anyOf": [
+                    { "type": "string", "pattern": "^/(?!/)[^\\s\\\\]*$" },
+                    { "type": "string", "pattern": "^#[A-Za-z][\\w-]*$" },
+                    { "type": "string", "format": "https-url" }
+                  ],
+                  "tsType": "string"
+                },
+                "label": { "type": "string", "minLength": 1, "maxLength": 60 }
+              }
+            }
+          }
+        }
+      },
+      "pages": {
+        "enum": ["all", "home"],
+        "default": "all",
+        "description": "all: on every page. home: only on the home page."
+      },
+      "dismissible": {
+        "type": "boolean",
+        "default": true,
+        "description": "Visitors can close a notice; it stays closed in their browser until its text or dates change."
+      },
+      "copy": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Replaces any of the built-in Italian, English or Chinese wording.",
+        "properties": {
+          "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "close": { "type": "string", "minLength": 1, "maxLength": 60 }
+        }
+      }
+    },
+    "$defs": {
+      "date": {
+        "type": "string",
+        "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Fragment } from "react";
-import type { TemplateModule } from "@/core/contracts";
+import type { TemplateModule } from "@/extension";
 import { ArticleBody } from "@/components/blog/article-body";
 import { tagHref } from "@/blog/taxonomy.mjs";
 import { pondLabels } from "./data";

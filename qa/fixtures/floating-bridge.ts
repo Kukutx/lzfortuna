@@ -1,7 +1,7 @@
 import {
   claimFloatingPanel,
   registerFloatingSurface,
-} from "@/core/floating-surfaces";
+} from "@/extension/floating-surfaces";
 
 /** Loaded on demand only by the isolated QA plugin, never by a published site. */
 export function install() {

@@ -1,2 +1,2 @@
-export { aboutStory, aboutTimeline } from "@/portfolio";
-export type { PortfolioStorySegment as AboutStorySegment } from "@/portfolio/schema";
+export { aboutStory, aboutTimeline } from "@/site";
+export type { SiteStorySegment as AboutStorySegment } from "@/site/schema";

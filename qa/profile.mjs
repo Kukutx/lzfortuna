@@ -5,8 +5,7 @@ import fs from "node:fs";
 export function loadQaProfile() {
   return JSON.parse(
     fs.readFileSync(
-      process.env.QA_PROFILE_PATH ||
-        new URL("../portfolio.json", import.meta.url),
+      process.env.QA_PROFILE_PATH || new URL("../site.json", import.meta.url),
       "utf8",
     ),
   );

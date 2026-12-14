@@ -1,0 +1,82 @@
+name: Deploy
+
+# Publishes the production branch to a host that does not build from Git
+# itself (Cloudflare, Firebase), after CI has validated the revision a merge
+# pushed to `personal` (docs/DEPLOYMENT.md, "Deploying from GitHub Actions").
+# It runs only in a repository that names its host in the DEPLOY_PROVIDER
+# variable and holds that host's token as a secret; elsewhere, and for a site
+# that Vercel publishes (unset or `vercel`), it does nothing.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [personal]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time, and never one cut short: a newer push waits and
+# then publishes its own revision.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # A validated push to personal, never a pull request into it; by hand only
+    # from personal.
+    if: >-
+      vars.DEPLOY_PROVIDER != '' && vars.DEPLOY_PROVIDER != 'vercel' && (
+        (github.event_name == 'workflow_run' &&
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'push') ||
+        (github.event_name == 'workflow_dispatch' &&
+          github.ref == 'refs/heads/personal'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Its secrets can live in this environment rather than the repository, and
+    # its deployment branch rule can admit only `personal` (manual runs) and the
+    # default branch, whose ref workflow_run runs carry (docs/DEPLOYMENT.md).
+    environment: production
+    steps:
+      # Vercel publishes `personal` through its own Git integration and is
+      # skipped above; anything else is a typo, not a host to try.
+      - name: Require a host this workflow publishes to
+        if: vars.DEPLOY_PROVIDER != 'cloudflare' && vars.DEPLOY_PROVIDER != 'firebase'
+        env:
+          DEPLOY_PROVIDER: ${{ vars.DEPLOY_PROVIDER }}
+        run: |
+          echo "::error::DEPLOY_PROVIDER is '$DEPLOY_PROVIDER'. This workflow publishes to cloudflare or firebase; for Vercel, which deploys from its Git integration, unset the variable or set it to vercel."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Firebase deprecates login:ci tokens in favour of a service account key;
+      # the key is written outside the checkout and removed after the deploy.
+      - name: Use the Firebase service account key
+        if: vars.DEPLOY_PROVIDER == 'firebase'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          [ -n "$FIREBASE_SERVICE_ACCOUNT" ] || exit 0
+          key="$RUNNER_TEMP/firebase-service-account.json"
+          (umask 077 && printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key")
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$key" >> "$GITHUB_ENV"
+      - name: Build and publish
+        run: npm run deploy -- "$DEPLOY_PROVIDER" --apply
+        env:
+          DEPLOY_PROVIDER: ${{ vars.DEPLOY_PROVIDER }}
+          # A workflow_run names the default branch in GITHUB_REF_NAME, so the
+          # publication guard is told the branch this checkout really is.
+          BOUNDARY_TARGET: personal
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+      - name: Remove the service account key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-service-account.json"

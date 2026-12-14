@@ -1,0 +1,1004 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FolioWeave site profile (core)",
+  "description": "The fields every FolioWeave site has. Content blocks under src/blocks/ and inside templates add their own fields; scripts/plugin-contracts.mjs composes them into site.schema.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "description": "The resume's files are required while the resume is shown.",
+      "if": {
+        "required": ["features"],
+        "properties": {
+          "features": {
+            "required": ["resume"],
+            "properties": { "resume": { "const": true } }
+          }
+        }
+      },
+      "then": {
+        "properties": { "site": { "required": ["resume"] } }
+      }
+    }
+  ],
+  "required": ["site", "features", "hero", "about", "projects", "blog", "seo"],
+  "$defs": {
+    "hostingOrigin": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://[^/]+$",
+      "description": "The site's address on this host, used for canonical links, the sitemap and social cards in builds for it; site.origin when omitted."
+    },
+    "localPath": {
+      "type": "string",
+      "pattern": "^/(?!/)(?!.*//)[^\\\\\\s?#%:]*$"
+    },
+    "hexColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{3,8}$"
+    },
+    "mediaAsset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src", "alt"],
+      "properties": {
+        "src": {
+          "$ref": "#/$defs/localImage"
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "richTextSegment": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text"],
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["brand"],
+          "properties": {
+            "brand": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "icon"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "icon": {
+                  "$ref": "#/$defs/localImage"
+                },
+                "project": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Optional id of a Work project. The brand becomes a link that scrolls to that project."
+                },
+                "href": {
+                  "type": "string",
+                  "pattern": "^https://",
+                  "description": "Optional address outside the site, such as an employer's page. The brand becomes a link that opens it in a new tab. Use project or href, not both."
+                }
+              },
+              "not": {
+                "required": ["project", "href"]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "projectImage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src", "alt"],
+      "properties": {
+        "src": {
+          "$ref": "#/$defs/localImage",
+          "description": "Default project artwork used on desktop and as the mobile fallback."
+        },
+        "mobile": {
+          "$ref": "#/$defs/localImage",
+          "description": "Optional mobile-specific override. Omit it to reuse src."
+        },
+        "alt": {
+          "type": "string"
+        }
+      }
+    },
+    "projectCarouselImage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src", "alt"],
+      "properties": {
+        "src": {
+          "$ref": "#/$defs/localImage",
+          "description": "Default carousel slide used on desktop and as the mobile fallback."
+        },
+        "mobile": {
+          "$ref": "#/$defs/localImage",
+          "description": "Optional mobile-specific override for this same slide."
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "projectMedia": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "image"],
+          "properties": {
+            "kind": {
+              "const": "image"
+            },
+            "image": {
+              "$ref": "#/$defs/projectImage"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "images"],
+          "properties": {
+            "kind": {
+              "const": "carousel"
+            },
+            "images": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/projectCarouselImage"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "screens"],
+          "properties": {
+            "kind": {
+              "const": "screens"
+            },
+            "screens": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 6,
+              "items": {
+                "$ref": "#/$defs/mediaAsset"
+              },
+              "description": "App screenshots in display order, one image per screen. Every width shows the same screens in the same order: three side by side where there is room, two in a narrow column, and any further screens scroll in sideways."
+            },
+            "frame": {
+              "enum": ["phone", "none"],
+              "default": "phone",
+              "description": "Frame drawn around each screenshot: a phone bezel, or none for screenshots that already include their device or window."
+            }
+          }
+        }
+      ]
+    },
+    "projectAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "href"],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "href": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Internal path beginning with / or an absolute http(s) URL."
+        },
+        "icon": {
+          "enum": ["arrow", "book"]
+        },
+        "tone": {
+          "enum": ["default", "accent"],
+          "description": "Use accent for secondary/editorial links; default for normal links."
+        },
+        "newTab": {
+          "type": "boolean",
+          "description": "Overrides link behavior. External links open in a new tab by default; internal links stay in the current tab."
+        }
+      }
+    },
+    "projectBadge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "tone"],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tone": {
+          "enum": ["gold", "blue"],
+          "description": "Visual badge style."
+        },
+        "href": {
+          "type": "string"
+        },
+        "previewImage": {
+          "$ref": "#/$defs/localImage",
+          "description": "Optional local image shown as a hover preview."
+        },
+        "previewMaxWidth": {
+          "type": "number",
+          "minimum": 1
+        }
+      }
+    },
+    "projectStory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "image", "imageAlt", "body"],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "image": {
+          "$ref": "#/$defs/localImage"
+        },
+        "imageAlt": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        }
+      }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "enabled",
+        "mobileTreatment",
+        "name",
+        "date",
+        "description",
+        "media"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "Stable lowercase slug used as the React key. Must be unique."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether this project appears in the Work section."
+        },
+        "mobileTreatment": {
+          "enum": ["standard", "featured"],
+          "description": "Controls only the mobile card treatment; media kind and editorial story are modeled independently."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "date": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "icon": {
+          "$ref": "#/$defs/localImage"
+        },
+        "media": {
+          "$ref": "#/$defs/projectMedia",
+          "description": "Discriminated image, carousel or screens media. Legacy image/carouselImages fields are intentionally unsupported."
+        },
+        "badge": {
+          "$ref": "#/$defs/projectBadge",
+          "description": "Optional award/press badge displayed near project metadata."
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/projectAction"
+          },
+          "description": "Project links such as case studies, store pages, stories, or external sites."
+        },
+        "story": {
+          "$ref": "#/$defs/projectStory",
+          "description": "Optional editorial story block, independent from the card's media and mobile treatment."
+        }
+      }
+    },
+    "localImage": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/localPath"
+        },
+        {
+          "pattern": "\\.(avif|gif|jpe?g|png|webp|svg)$"
+        }
+      ]
+    },
+    "localPdf": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/localPath"
+        },
+        {
+          "pattern": "\\.pdf$"
+        }
+      ]
+    },
+    "localDocx": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/localPath"
+        },
+        {
+          "pattern": "\\.docx$"
+        }
+      ]
+    },
+    "localIcon": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/localPath"
+        },
+        {
+          "pattern": "\\.(avif|gif|jpe?g|png|webp|svg|ico)$"
+        }
+      ]
+    }
+  },
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "origin",
+        "themeColor",
+        "copyrightYear",
+        "socialLinks",
+        "navigation",
+        "location",
+        "assets"
+      ],
+      "properties": {
+        "identity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "firstName",
+            "initials",
+            "role",
+            "company",
+            "locale"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "firstName": {
+              "type": "string",
+              "minLength": 1
+            },
+            "initials": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8
+            },
+            "role": {
+              "type": "string",
+              "minLength": 1
+            },
+            "company": {
+              "type": "string",
+              "description": "Optional company or studio name. Leave empty for independent/freelance portfolios."
+            },
+            "locale": {
+              "type": "string",
+              "minLength": 2,
+              "description": "BCP 47 locale such as en-US, en-GB, it-IT, or zh-CN."
+            }
+          },
+          "description": "Public identity used across the hero, metadata, structured data, and contact surfaces."
+        },
+        "languages": {
+          "type": "array",
+          "description": "More languages to publish besides the default one (site.identity.locale). Each is served under its own path, such as /it or /zh, with its text from content/translations/<locale>.json. See docs/LANGUAGES.md.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "locale"
+            ],
+            "properties": {
+              "locale": {
+                "type": "string",
+                "minLength": 2,
+                "description": "BCP 47 tag such as it-IT, en-GB or zh-CN."
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$",
+                "description": "Address prefix of this language. Default: the language code, such as it, en or zh."
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40,
+                "x-translate": false,
+                "description": "Name in the language menu. Default: the language's own name, such as Italiano, English or 中文."
+              },
+              "draft": {
+                "type": "boolean",
+                "description": "Check the translation without publishing it; missing text is reported as a warning instead of an error."
+              }
+            }
+          }
+        },
+        "origin": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://",
+          "description": "Canonical production URL, for example https://example.com."
+        },
+        "themeColor": {
+          "$ref": "#/$defs/hexColor"
+        },
+        "copyrightYear": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 2200
+        },
+        "contact": {
+          "type": "object",
+          "description": "An email address for templates that show one; they list site.contact under requires. A shop with no email leaves it out.",
+          "additionalProperties": false,
+          "required": ["email", "helloSubject", "hiSubject"],
+          "properties": {
+            "email": {
+              "type": "string",
+              "format": "email"
+            },
+            "helloSubject": {
+              "type": "string"
+            },
+            "hiSubject": {
+              "type": "string"
+            }
+          }
+        },
+        "socialLinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "icon", "href", "brand"],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "icon": {
+                "enum": [
+                  "twitter",
+                  "linkedin",
+                  "instagram",
+                  "github",
+                  "email",
+                  "website"
+                ]
+              },
+              "href": {
+                "type": "string",
+                "minLength": 1
+              },
+              "brand": {
+                "$ref": "#/$defs/hexColor"
+              }
+            }
+          },
+          "description": "Footer/profile social links. Remove entries you do not use."
+        },
+        "navigation": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "href", "sectionId"],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "href": {
+                "type": "string"
+              },
+              "sectionId": {
+                "type": ["string", "null"]
+              },
+              "newTab": {
+                "type": "boolean"
+              }
+            }
+          },
+          "description": "Navigation definitions. Section links are automatically hidden when their feature is disabled."
+        },
+        "location": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "city",
+            "country",
+            "timeZone",
+            "timeZoneLabel",
+            "latitude",
+            "longitude"
+          ],
+          "properties": {
+            "city": {
+              "type": "string",
+              "minLength": 1
+            },
+            "country": {
+              "type": "string",
+              "minLength": 1
+            },
+            "timeZone": {
+              "type": "string",
+              "minLength": 1
+            },
+            "timeZoneLabel": {
+              "type": "string",
+              "minLength": 1
+            },
+            "latitude": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "longitude": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
+          }
+        },
+        "resume": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["image", "pdf", "downloadName"],
+          "properties": {
+            "image": {
+              "$ref": "#/$defs/localImage"
+            },
+            "pdf": {
+              "$ref": "#/$defs/localPdf"
+            },
+            "downloadName": {
+              "type": "string",
+              "pattern": "\\.pdf$"
+            },
+            "docx": {
+              "$ref": "#/$defs/localDocx",
+              "description": "Optional Word copy of the same resume, offered next to the PDF in the preview and saved under downloadName with a .docx extension."
+            }
+          },
+          "description": "Author resume files and download name. Referenced source files must exist even when the feature is disabled; disabled resume files are excluded from publication unless another published item references them."
+        },
+        "assets": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["socialPreview", "icon", "appleTouchIcon"],
+          "properties": {
+            "socialPreview": {
+              "$ref": "#/$defs/localImage",
+              "description": "Local Open Graph/social preview asset under public/. Prefer a 1200x630 PNG, JPEG, or WebP for broad crawler compatibility."
+            },
+            "icon": {
+              "$ref": "#/$defs/localIcon",
+              "description": "Primary browser/favicon asset under public/. Clean mode uses a neutral SVG placeholder until you replace it."
+            },
+            "appleTouchIcon": {
+              "$ref": "#/$defs/localImage",
+              "description": "Apple touch icon under public/. Prefer a 180x180 PNG before publishing."
+            }
+          }
+        }
+      }
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["weather", "about", "work", "photography", "resume"],
+      "properties": {
+        "weather": {
+          "type": "boolean",
+          "description": "Show weather next to local time and enable /api/weather."
+        },
+        "about": {
+          "type": "boolean",
+          "description": "Render the About section and its navigation entry."
+        },
+        "work": {
+          "type": "boolean",
+          "description": "Render enabled projects and the Work navigation entry."
+        },
+        "photography": {
+          "type": "boolean",
+          "description": "Render the photography gallery and its navigation entry."
+        },
+        "resume": {
+          "type": "boolean",
+          "description": "Enable the interactive resume printer and require configured resume files."
+        }
+      },
+      "description": "Feature switches for optional homepage sections."
+    },
+    "hero": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["greetings", "portraits", "roleLine", "summary"],
+      "properties": {
+        "greetings": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "portraits": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/localImage"
+          },
+          "description": "One or more local portrait images. Clicking the hero card rotates through them."
+        },
+        "roleLine": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/richTextSegment"
+          },
+          "description": "Rich inline hero role line. Segments can be plain text or a brand with icon."
+        },
+        "summary": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/richTextSegment"
+          },
+          "description": "Rich inline hero summary. Segments can be plain text or a brand with icon."
+        }
+      }
+    },
+    "about": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["timeline", "story", "galleryImages"],
+      "properties": {
+        "timeline": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["year", "title", "desc"],
+            "properties": {
+              "year": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "desc": {
+                "type": "string"
+              },
+              "current": {
+                "type": "boolean",
+                "description": "Explicit current role; independent of the calendar year."
+              }
+            }
+          }
+        },
+        "story": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["tone", "text"],
+              "properties": {
+                "tone": {
+                  "enum": ["muted", "strong", "highlight"]
+                },
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "galleryImages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mediaAsset"
+          }
+        }
+      }
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/project"
+      },
+      "description": "Ordered project list. Add, remove, reorder, or disable projects without editing React components."
+    },
+    "blog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "description"],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Blog title used for metadata and as the default visible heading."
+        },
+        "heading": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional visible heading when the editorial heading differs from the metadata title."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "intro": {
+          "type": "array",
+          "description": "Optional rich intro. When omitted, description is rendered as plain text.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text"],
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "tone": {
+                "enum": ["highlight"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "seo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "keywords", "knowsAbout"],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "The home page's title in search results and shared links. Built from the name and role when omitted."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Primary site description used for metadata, Open Graph, Twitter, Manifest, and Person JSON-LD."
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Search keywords for the root portfolio page."
+        },
+        "knowsAbout": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Topics included in Person structured data."
+        },
+        "award": {
+          "type": "string",
+          "description": "Optional personal/site award. Remove when not applicable."
+        }
+      },
+      "description": "Root metadata and structured-data content derived into Next.js SEO outputs."
+    },
+    "template": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    "deployment": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where the site is hosted. `provider` is the default target of `npm run deploy`; each provider keeps its own settings side by side, so switching is one word. See docs/DEPLOYMENT.md.",
+      "required": ["provider", "providers"],
+      "properties": {
+        "provider": {
+          "enum": ["vercel", "cloudflare", "firebase"]
+        },
+        "providers": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "vercel": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "project": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9._-]*$"
+                },
+                "origin": {
+                  "$ref": "#/$defs/hostingOrigin"
+                }
+              }
+            },
+            "cloudflare": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["accountId", "worker"],
+              "properties": {
+                "accountId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                },
+                "worker": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+                  "description": "The Worker's name; it serves at https://<worker>.<account subdomain>.workers.dev."
+                },
+                "origin": {
+                  "$ref": "#/$defs/hostingOrigin"
+                }
+              }
+            },
+            "firebase": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["projectId"],
+              "properties": {
+                "projectId": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{4,28}[a-z0-9]$"
+                },
+                "site": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]*$",
+                  "description": "Hosting site; the project's default site when omitted."
+                },
+                "origin": {
+                  "$ref": "#/$defs/hostingOrigin"
+                }
+              }
+            }
+          }
+        },
+        "redirects": {
+          "type": "array",
+          "description": "Old addresses that move permanently to new ones on every host, so links and search results that still point at them keep working.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to"],
+            "properties": {
+              "from": {
+                "type": "string",
+                "pattern": "^/[^/\\\\\\s?#%:*()+{}\\[\\]!]+(?:/[^/\\\\\\s?#%:*()+{}\\[\\]!]+)*$",
+                "description": "The old path, without a trailing slash; not the home page. Characters that Next.js or Firebase read as patterns (( ) { } [ ] + ! * : ?) are not allowed, so every host moves the same address."
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^/(?!/)[^\\\\\\s?%:*]*$",
+                "description": "Where it now lives on this site; may end in a #section."
+              },
+              "subpaths": {
+                "type": "boolean",
+                "description": "Also move every address under `from` to `to`."
+              }
+            }
+          }
+        },
+        "hsts": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Strict-Transport-Security: how long browsers reach this site over HTTPS only. By default it covers this host alone for two years. Subdomains and the browsers' preload list are opt-in, because both bind every subdomain of the domain to HTTPS and are slow to undo.",
+          "properties": {
+            "maxAge": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Seconds browsers remember the rule. Default 63072000 (two years); 0 tells them to forget it."
+            },
+            "includeSubDomains": {
+              "type": "boolean",
+              "description": "Apply the rule to every subdomain too. Turn on only when every subdomain, including internal ones, serves HTTPS."
+            },
+            "preload": {
+              "type": "boolean",
+              "description": "Ask to be built into browsers (https://hstspreload.org). Needs includeSubDomains and a maxAge of at least one year; leaving the list takes months."
+            }
+          },
+          "if": {
+            "required": ["preload"],
+            "properties": { "preload": { "const": true } }
+          },
+          "then": {
+            "required": ["includeSubDomains"],
+            "properties": {
+              "includeSubDomains": { "const": true },
+              "maxAge": { "minimum": 31536000 }
+            }
+          }
+        }
+      }
+    },
+    "plugins": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["enabled"],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "slot": {
+            "enum": ["site.top", "site.floating", "site.footer", "article.after"]
+          },
+          "options": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      }
+    }
+  }
+}

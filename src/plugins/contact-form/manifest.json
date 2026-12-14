@@ -1,0 +1,167 @@
+{
+  "id": "contact-form",
+  "name": "Contact form",
+  "description": "A contact and enquiry form that sends to Formspree, Web3Forms or your own webhook, or hands the message to WhatsApp or email. It opens in place from any #contact-form link, or sits above the footer.",
+  "translations": {
+    "zh": {
+      "name": "联系表单",
+      "description": "联系和询价表单：发送到 Formspree、Web3Forms 或你自己的 Webhook，或者把写好的消息交给 WhatsApp 或邮件。可以从任何 #contact-form 链接原地打开，也可以放在页脚上方。"
+    },
+    "it": {
+      "name": "Modulo di contatto",
+      "description": "Un modulo per contatti e richieste di preventivo che invia a Formspree, Web3Forms o a un tuo webhook, oppure passa il messaggio già scritto a WhatsApp o all'email. Si apre da qualsiasi link #contact-form o sta sopra il footer."
+    }
+  },
+  "setupHelp": "Choose how messages arrive under send (see docs/PLUGINS.md); link to #contact-form, or mount it in site.footer for a section.",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "entry": "contact.tsx",
+  "slots": ["site.floating", "site.footer"],
+  "budget": { "jsGzipBytes": 3500, "cssGzipBytes": 1500 },
+  "action": {
+    "hash": "contact-form",
+    "title": "Contact",
+    "description": "Write to us.",
+    "icon": "icon.tsx"
+  },
+  "networkOptions": { "connect-src": ["send.endpoint"] },
+  "generateOptions": true,
+  "optionsSchema": {
+    "title": "ContactFormOptions",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "description": "The form's heading; a localised “Write to us” by default."
+      },
+      "intro": {
+        "type": "string",
+        "maxLength": 600,
+        "description": "A sentence under the heading, such as how soon you answer."
+      },
+      "send": {
+        "$ref": "#/$defs/send",
+        "default": { "via": "email" }
+      },
+      "phone": {
+        "enum": ["hidden", "optional", "required"],
+        "default": "optional",
+        "description": "Whether the form asks for a phone number."
+      },
+      "email": {
+        "enum": ["optional", "required"],
+        "default": "required",
+        "description": "Whether an email address is required. With optional, a phone number or an email is required."
+      },
+      "topics": {
+        "type": "array",
+        "maxItems": 8,
+        "uniqueItems": true,
+        "items": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": "Subjects to choose from, such as Preventivo or Informazioni; the choice heads the message."
+      },
+      "askLocation": {
+        "type": "boolean",
+        "default": true,
+        "description": "When the store has more than one location, ask which one the message is for."
+      },
+      "maxLength": {
+        "type": "integer",
+        "minimum": 100,
+        "maximum": 5000,
+        "default": 2000,
+        "description": "Longest message, in characters."
+      },
+      "privacyUrl": {
+        "$ref": "#/$defs/localOrHttps",
+        "description": "Your privacy policy, linked from the notice under the form."
+      },
+      "privacyCheckbox": {
+        "type": "boolean",
+        "default": false,
+        "description": "Ask visitors to tick that they have read the privacy policy. Answering a request needs no consent under the GDPR (art. 6.1.b); the notice is enough unless your policy says otherwise."
+      },
+      "copy": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Replaces any of the built-in Italian, English or Chinese wording.",
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "email": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "phone": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "topic": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "location": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "message": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "messageHint": { "type": "string", "maxLength": 200 },
+          "submit": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "subject": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "contactNeeded": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "$defs": {
+      "localOrHttps": {
+        "type": "string",
+        "anyOf": [
+          { "type": "string", "pattern": "^/(?!/)[^\\s\\\\]*$" },
+          { "type": "string", "format": "https-url" }
+        ],
+        "tsType": "string"
+      },
+      "send": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["via"],
+        "description": "How messages arrive. formspree, web3forms and webhook post to that service's HTTPS endpoint; whatsapp and email open the visitor's app with the message written, to the site's own WhatsApp number or email unless to names another.",
+        "allOf": [
+          {
+            "if": {
+              "required": ["via"],
+              "properties": { "via": { "enum": ["formspree", "webhook"] } }
+            },
+            "then": { "required": ["endpoint"] }
+          },
+          {
+            "if": {
+              "required": ["via"],
+              "properties": { "via": { "const": "web3forms" } }
+            },
+            "then": { "required": ["endpoint", "accessKey"] }
+          }
+        ],
+        "properties": {
+          "via": {
+            "enum": ["formspree", "web3forms", "webhook", "whatsapp", "email"]
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "https-url",
+            "description": "The service's address, such as https://formspree.io/f/abcdwxyz or https://api.web3forms.com/submit. Only its origin may receive data (connect-src)."
+          },
+          "accessKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{8,64}$",
+            "description": "Web3Forms' access key, which is public by design."
+          },
+          "to": {
+            "type": "string",
+            "anyOf": [
+              { "type": "string", "pattern": "^\\+[1-9][0-9]{6,14}$" },
+              { "type": "string", "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" }
+            ],
+            "tsType": "string",
+            "description": "For whatsapp or email: another number (+39…) or address than the site's own."
+          }
+        }
+      }
+    }
+  }
+}
