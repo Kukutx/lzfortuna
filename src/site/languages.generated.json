@@ -1,10 +1,10 @@
 {
-  "defaultLocale": "en-US",
+  "defaultLocale": "it-IT",
   "languages": [
     {
-      "locale": "en-US",
-      "path": "en",
-      "label": "English",
+      "locale": "it-IT",
+      "path": "it",
+      "label": "Italiano",
       "dir": "ltr"
     }
   ],

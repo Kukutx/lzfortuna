@@ -1,5 +1,5 @@
 {
-  "$schema": "./portfolio.schema.json",
+  "$schema": "./site.schema.json",
   "site": {
     "identity": {
       "name": "LZ FORTUNA",
@@ -33,8 +33,7 @@
     "about": false,
     "work": false,
     "photography": false,
-    "resume": false,
-    "demoRoutes": false
+    "resume": false
   },
   "hero": {
     "greetings": [
@@ -83,8 +82,7 @@
       "Modifiche sartoriali",
       "Abbigliamento",
       "Articoli per la casa"
-    ],
-    "caseStudiesDescription": "Prodotti e servizi di LZ FORTUNA."
+    ]
   },
   "store": {
     "tagline": "Sartoria e servizi per il tuo stile",
