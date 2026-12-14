@@ -30,7 +30,9 @@ test("changed and invalid defaults cannot silently drift from runtime contracts"
     for (const entry of [
       "src/plugins",
       "src/templates",
+      "src/blocks",
       "src/core/extension-points.json",
+      "src/core/profile.schema.json",
     ]) {
       await fs.mkdir(path.dirname(path.join(fixture, entry)), {
         recursive: true,

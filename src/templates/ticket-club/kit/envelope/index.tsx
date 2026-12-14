@@ -11,7 +11,8 @@
 //
 // Self-contained: imports only react and files in this folder. Sizes from its container (ResizeObserver).
 // Theme: --envelope-paper-hi / --envelope-paper-lo (front gradient), --envelope-inside, --envelope-ink,
-// --envelope-ink-soft, --muted (hint), --accent (tag), --font-hand, --font-script, --font-stamp.
+// --envelope-ink-soft, --muted (hint), --accent (tag; and the focus ring unless --envelope-focus is set),
+// --font-hand, --font-script, --font-stamp.
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { envelopeContent, type EnvelopeContent } from "./content";
@@ -63,6 +64,7 @@ const OPEN_OUT = { f0: 97, dur: 9 };
 const DROP = { f0: 105.1, dur: 54, ease: bezier(0.414, 0.013, 0.831, 0.093), dy: 700, fade0: 137, fade1: 161, fadeEase: bezier(0.4, 0, 1, 1) };
 const GROW = { f0: 103.8, dur: 60, ease: bezier(0.586, 0.074, 0.302, 0.99) };
 const END = 166;
+const NONE = -Infinity; // the release frame before the envelope is released (a real one may be negative)
 const AUTO = { dur: 30, ease: bezier(0.4, 0, 0.6, 1) };
 const BACK = { dur: 24, ease: bezier(0.2, 0.9, 0.3, 1.15) };
 const RING = { dur: 22, r0: 6, r1: 46 }; // the press ring where the strip is taken
@@ -116,7 +118,7 @@ export function Envelope(props: EnvelopeProps) {
     R.querySelectorAll<HTMLElement>("[data-env]").forEach((el) => { E[el.dataset.env!] = el; });
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const st = {
-      drag: false, startX: 0, p: W, tearF: -1, Fu: -1, F: 1, done: false, ring: { F: -1e9, x: 0, y: 0 },
+      drag: false, startX: 0, p: W, tearF: -1, Fu: NONE, F: 1, done: false, ring: { F: -1e9, x: 0, y: 0 },
       anim: null as null | { f0: number; from: number; to: number; dur: number; ease: Ease; done?: () => void },
     };
     // sizes, read only when they change (never inside the frame loop)
@@ -146,6 +148,10 @@ export function Envelope(props: EnvelopeProps) {
       ext = r.width / Math.max(1, R.offsetWidth) || 1;
       return { x: ((e.clientX - r.left) / ext - (box.Rw - SW * box.k) / 2) / box.k, y: ((e.clientY - r.top) / ext - (box.Rh - SH * box.k) / 2) / box.k };
     };
+    // the frame clock sleeps while nothing moves: input that starts something reads the frame it happens
+    // at, not the last one drawn (or a reduced-motion release would fall before the opening's own frames,
+    // and an animation started from it would be over at its first frame)
+    const sync = () => { if (!raf && !held) st.F = 1 + ((performance.now() - t0) / 1000) * 60; };
     const release = () => {
       hadFocus.current = R.contains(document.activeElement);
       st.Fu = reduced ? st.F - END : st.F;
@@ -153,7 +159,8 @@ export function Envelope(props: EnvelopeProps) {
       R.classList.add(s.opened);
     };
     const onDown = (e: PointerEvent) => {
-      if (st.Fu >= 0 || st.anim) return;
+      if (st.Fu !== NONE || st.anim) return;
+      sync();
       st.drag = true;
       const q = local(e);
       st.startX = e.clientX / (box.k * ext);
@@ -181,7 +188,8 @@ export function Envelope(props: EnvelopeProps) {
       kick();
     };
     const tap = () => {
-      if (st.Fu >= 0 || st.anim || st.drag) return;
+      if (st.Fu !== NONE || st.anim || st.drag) return;
+      sync();
       if (st.tearF < 0) st.tearF = st.F;
       if (reduced) { st.p = 0; release(); kick(); return; }
       st.anim = { f0: st.F, from: st.p, to: 0, dur: AUTO.dur * 1.6, ease: AUTO.ease, done: release };
@@ -208,20 +216,20 @@ export function Envelope(props: EnvelopeProps) {
         if (F >= a.f0 + a.dur) { st.anim = null; st.p = a.to; a.done?.(); }
       }
       const Fu = st.Fu;
-      const after = (d: number) => (Fu < 0 ? -1e9 : F - Fu - d);
+      const after = (d: number) => (Fu === NONE ? -1e9 : F - Fu - d);
       const { k, Rw, Rh } = box;
       const ox = (Rw - SW * k) / 2, oy = (Rh - SH * k) / 2;
 
       // scene pose
       const mv = reduced ? 1 : tw(F, IN.f0, IN.dur, IN.ease);
-      const straight = Fu < 0 ? 0 : tw(after(STRAIGHT.f0), 0, STRAIGHT.dur, STRAIGHT.ease);
+      const straight = Fu === NONE ? 0 : tw(after(STRAIGHT.f0), 0, STRAIGHT.dur, STRAIGHT.ease);
       const rot = (ROT0 + IN.rot * (1 - mv)) * (1 - straight);
       const drop = tw(after(DROP.f0), 0, DROP.dur, DROP.ease);
       const dropA = 1 - DROP.fadeEase(lin(after(0), DROP.fade0, DROP.fade1));
       const fade = reduced ? 1 : IN.ease(lin(F, IN.fade0, IN.fade0 + IN.fadeDur));
       const inX = IN.dx * (1 - mv), inY = IN.dy * (1 - mv);
       const sceneT = `translate(${ox}px, ${oy}px) scale(${k}) translate(${inX}px, ${inY + DROP.dy * drop}px) rotate(${rot}deg)`;
-      const gone = Fu >= 0 && after(DROP.fade1) >= 0;
+      const gone = Fu !== NONE && after(DROP.fade1) >= 0;
       for (const key of ["back", "front"]) {
         css(E[key], "transform", sceneT);
         css(E[key], "opacity", String(fade * dropA));
@@ -234,7 +242,7 @@ export function Envelope(props: EnvelopeProps) {
       const t = 1 - p / W;
       css(E.tear, "transform", `translateX(${p - W}px)`);
       css(E.tearIn, "transform", `translateX(${W - p}px)`);
-      const fly = Fu < 0 ? 0 : tw(after(FLY.f0), 0, FLY.dur, FLY.ease);
+      const fly = Fu === NONE ? 0 : tw(after(FLY.f0), 0, FLY.dur, FLY.ease);
       css(E.arm, "transform", `translate(${FLY.dx * fly}px, ${FLY.dy * fly + ARM_DY}px) rotate(${ROT.base + ROT.perT * t}deg) scale(-1, -1)`);
       css(E.arm, "transform-origin", `${p}px ${STRIP_H + PAD}px`);
       css(E.arm, "opacity", String(1 - fly));
@@ -270,14 +278,14 @@ export function Envelope(props: EnvelopeProps) {
         const g = grow, h = 1 - grow;
         css(C, "transform", `matrix(${m.a * h + g}, ${m.b * h}, ${m.c * h}, ${m.d * h + g}, ${m.e * h}, ${m.f * h})`);
         css(C, "opacity", String(fade));
-        css(C, "z-index", Fu >= 0 && after(GROW.f0) >= 0 ? "4" : "2");
+        css(C, "z-index", Fu !== NONE && after(GROW.f0) >= 0 ? "4" : "2");
         // (template addition) a letter longer than the sample is taller, folded in three, than the envelope:
         // until it grows to its own place, nothing of it shows below the envelope's bottom edge (the clip
         // is in the contents' own frame, which rides on the envelope's)
         const bottom = (EY + EH - ys) / sd + kt;
-        css(C, "clip-path", Fu < 0 || after(GROW.f0) < 0 ? `inset(0 0 ${Math.max(0, box.Ch - bottom).toFixed(1)}px 0)` : "");
+        css(C, "clip-path", Fu === NONE || after(GROW.f0) < 0 ? `inset(0 0 ${Math.max(0, box.Ch - bottom).toFixed(1)}px 0)` : "");
       }
-      if (Fu >= 0 && !st.done && after(END) >= 0) {
+      if (Fu !== NONE && !st.done && after(END) >= 0) {
         st.done = true;
         setOpen(true);
         onOpenRef.current?.();
@@ -294,7 +302,7 @@ export function Envelope(props: EnvelopeProps) {
       if (held) { draw(1); return; }
       const F = 1 + ((now - t0) / 1000) * 60;
       draw(F);
-      const moving = !st.done && (F < Math.max(IN.f0 + IN.dur, HINT_IN.f0 + HINT_IN.dur) + 2 || st.anim || st.drag || st.Fu >= 0
+      const moving = !st.done && (F < Math.max(IN.f0 + IN.dur, HINT_IN.f0 + HINT_IN.dur) + 2 || st.anim || st.drag || st.Fu !== NONE
         || F - st.ring.F < RING.dur + 1 || (st.tearF >= 0 && F - st.tearF < SWAP.gap + SWAP.in + 2));
       idle = moving ? 0 : idle + 1;
       if (idle < 3) raf = requestAnimationFrame(loop);
@@ -317,10 +325,18 @@ export function Envelope(props: EnvelopeProps) {
 
   useEffect(() => { if (!paused) start.current(); }, [paused]);
 
-  // opened from the keyboard: focus moves into the contents (the front it was on is gone)
+  // opened from the keyboard: focus moves into the contents (the front it was on is gone): their first
+  // control that takes it, or (while their controls are still to come, e.g. a stack's fading in) the
+  // contents themselves, so that focus is not dropped to the page
   useEffect(() => {
-    if (!open || !hadFocus.current) return;
-    root.current?.querySelector<HTMLElement>("[data-env='content'] :is(button, [href], input, [tabindex='0']):not(:disabled)")?.focus({ preventScroll: true });
+    const C = root.current?.querySelector<HTMLElement>("[data-env='content']");
+    if (!open || !hadFocus.current || !C) return;
+    for (const el of C.querySelectorAll<HTMLElement>(":is(button, [href], input, [tabindex='0']):not(:disabled)")) {
+      el.focus({ preventScroll: true });
+      if (document.activeElement === el) return;
+    }
+    C.tabIndex = -1;
+    C.focus({ preventScroll: true });
   }, [open]);
 
   const at = (x: number, y: number): CSSProperties => ({ left: x, top: y });
@@ -334,8 +350,7 @@ export function Envelope(props: EnvelopeProps) {
           <div data-env="back" className={s.layer} style={{ zIndex: 1, opacity: 0 }}>
             <div className={`${s.body} ${s.back}`} style={{ ...at(EX, EY), width: EW, height: EH }} />
           </div>
-          <div data-env="front" className={`${s.layer} ${s.front}`} style={{ zIndex: 3, opacity: 0 }}
-            role="button" tabIndex={paused ? -1 : 0} aria-label={c.hint}>
+          <div data-env="front" className={`${s.layer} ${s.front}`} style={{ zIndex: 3, opacity: 0 }}>
             <div className={`${s.body} ${s.face}`} style={{ ...at(EX, EY), width: EW, height: EH, clipPath: FACE_CLIP }}>
               <svg className={s.flaps} viewBox={`0 0 ${EW} ${EH}`} width={EW} height={EH} aria-hidden>
                 <path className={s.flapLine} d={`M96 266 L272 ${EH} M405 ${EH} L596 222`} />
@@ -362,6 +377,12 @@ export function Envelope(props: EnvelopeProps) {
               <div data-env="hit" className={s.hit} style={{ top: PAD - 6, height: STRIP_H + 6 }} />
             </div>
             <div data-env="tag" className={s.tag} style={{ ...at(EX + 610, EY - 17), width: 62.5, height: 41.3 }}>{c.tag}</div>
+            {/* the keyboard's and assistive technology's way in: a control the envelope's size, on top and
+                unclickable (the paper under it takes the pointer), so the address and date stay text of
+                their own instead of contradicting the control's name; its key and click events reach the
+                front's listeners */}
+            <div className={s.control} style={{ ...at(EX, EY), width: EW, height: EH }}
+              role="button" tabIndex={paused ? -1 : 0} aria-label={c.hint} />
           </div>
           <div data-env="hints" className={s.layer} style={{ zIndex: 3 }} aria-hidden>
             <div data-env="ring" className={s.ring} style={{ visibility: "hidden" }} />

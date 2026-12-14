@@ -37,6 +37,23 @@ async function describeHeldLock(lockPath) {
   ].join(" ");
 }
 
+/** A rename that waits out the brief locks Windows takes on files an editor,
+ * indexer or virus scanner just touched (EPERM, EBUSY, EACCES), as the
+ * cleanups here already do with `maxRetries`; other errors fail at once. */
+export async function rename(from, to, { attempts = 8, delay = 100 } = {}) {
+  for (let attempt = 1; ; attempt++)
+    try {
+      return await fs.rename(from, to);
+    } catch (error) {
+      if (
+        attempt >= attempts ||
+        !["EPERM", "EBUSY", "EACCES"].includes(error.code)
+      )
+        throw error;
+      await new Promise((resolve) => setTimeout(resolve, delay * attempt));
+    }
+}
+
 /** Commit a prepared set with rollback. Never use this for author-owned files. */
 export async function commitGeneratedOutputs(
   root,
@@ -75,10 +92,12 @@ export async function commitGeneratedOutputs(
       const allowed =
         relative === "public/portfolio" ||
         relative === ".generated/publication.json" ||
-        relative === "src/portfolio/security.generated.json" ||
-        relative === "src/portfolio/redirects.generated.json" ||
+        relative === "src/site/security.generated.json" ||
+        relative === "src/site/redirects.generated.json" ||
+        relative === "src/site/headers.generated.json" ||
+        relative === "src/site/languages.generated.json" ||
         /^src\/blog\/[\w-]+\.generated\.ts$/.test(relative) ||
-        /^src\/portfolio\/(?:[\w-]+\.generated\.tsx?|portfolio-validator\.(?:cjs|d\.cts))$/.test(
+        /^src\/site\/(?:[\w-]+\.generated\.tsx?|profile-validator\.(?:cjs|d\.cts))$/.test(
           relative,
         );
       if (!target.startsWith(`${root}${path.sep}`) || !allowed)
@@ -131,19 +150,19 @@ export async function commitGeneratedOutputs(
     for (const item of journal) {
       await fs.mkdir(path.dirname(item.target), { recursive: true });
       try {
-        await fs.rename(item.target, item.backup);
+        await rename(item.target, item.backup);
         item.backedUp = true;
       } catch (error) {
         if (error.code !== "ENOENT") throw error;
       }
-      await fs.rename(item.staged, item.target);
+      await rename(item.staged, item.target);
       item.replaced = true;
     }
   } catch (error) {
     for (const item of journal.toReversed()) {
       try {
-        if (item.replaced) await fs.rename(item.target, item.staged);
-        if (item.backedUp) await fs.rename(item.backup, item.target);
+        if (item.replaced) await rename(item.target, item.staged);
+        if (item.backedUp) await rename(item.backup, item.target);
       } catch {
         recoverable = false;
       }

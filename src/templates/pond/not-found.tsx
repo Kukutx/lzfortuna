@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { TemplateModule } from "@/core/contracts";
+import type { TemplateModule } from "@/extension";
 import { pondLabels } from "./data";
 import { Shell } from "./shell";
 import s from "./pond.module.css";

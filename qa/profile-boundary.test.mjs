@@ -6,9 +6,11 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { qaTempRoot } from "./temp-directory.mjs";
+import { DEMO_PROFILE, PROFILE_FILE, PROFILE_OUTPUTS } from "../src/core/profile-files.mjs";
 import { assertProjectPublicationAllowed } from "../scripts/content-build.mjs";
 import {
   assertProfilePublicationAllowed,
+  changedPathsSince,
   evaluateProfileBoundary,
   loadBranchPolicy,
   profileOwnedFiles,
@@ -23,7 +25,7 @@ import {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const demo = JSON.parse(
-  fs.readFileSync(path.join(root, "governance", "demo-portfolio.json"), "utf8"),
+  fs.readFileSync(path.join(root, "governance", "demo-site.json"), "utf8"),
 );
 
 test("Git-free canonical snapshots cannot override an explicit personal deployment", () => {
@@ -59,7 +61,6 @@ test("profile boundary keeps core and personal publication roles distinct", () =
   );
 
   const personal = structuredClone(demo);
-  personal.features.demoRoutes = false;
   personal.site.identity.name = "Personal Author";
   assert.deepEqual(
     evaluateProfileBoundary(root, personal, { targetBranch: "personal" })
@@ -111,7 +112,7 @@ test("the guarded branch is the deployed one, not the checkout's local name", ()
 });
 
 test("the personalization wizard refuses a core branch before it asks or writes anything", () => {
-  const before = fs.readFileSync(path.join(root, "portfolio.json"), "utf8");
+  const before = fs.readFileSync(path.join(root, PROFILE_FILE), "utf8");
   const wizard = spawnSync(
     process.execPath,
     [path.join(root, "scripts/personalize.mjs"), "--defaults"],
@@ -126,7 +127,7 @@ test("the personalization wizard refuses a core branch before it asks or writes 
   assert.match(wizard.stderr, /git switch -c personal/);
   assert.equal(wizard.stdout, "");
   assert.equal(
-    fs.readFileSync(path.join(root, "portfolio.json"), "utf8"),
+    fs.readFileSync(path.join(root, PROFILE_FILE), "utf8"),
     before,
   );
 });
@@ -182,8 +183,40 @@ test("the personal tree is compared with main, also in a pull request into perso
   );
 });
 
+test("a shared file moved into a profile-owned folder still counts as a shared change", (t) => {
+  const repository = fs.mkdtempSync(path.join(qaTempRoot, "boundary-rename-"));
+  t.after(() => fs.rmSync(repository, { recursive: true, force: true }));
+  const git = (...args) => {
+    const result = spawnSync("git", args, { cwd: repository, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  };
+  git("init", "--quiet");
+  git("config", "user.email", "qa@example.com");
+  git("config", "user.name", "QA");
+  fs.mkdirSync(path.join(repository, "scripts"));
+  fs.writeFileSync(path.join(repository, "scripts/tool.mjs"), "export const tool = 1;\n");
+  git("add", ".");
+  git("commit", "--quiet", "-m", "base");
+  git("branch", "base");
+  fs.mkdirSync(path.join(repository, "content/blogs"), { recursive: true });
+  git("mv", "scripts/tool.mjs", "content/blogs/tool.mjs");
+  // Uncommitted, then committed: both must list the shared side.
+  assert.deepEqual(changedPathsSince(git, null), [
+    "content/blogs/tool.mjs",
+    "scripts/tool.mjs",
+  ]);
+  git("commit", "--quiet", "-m", "move");
+  fs.writeFileSync(path.join(repository, "new.txt"), "untracked\n");
+  assert.deepEqual(changedPathsSince(git, "base"), [
+    "content/blogs/tool.mjs",
+    "new.txt",
+    "scripts/tool.mjs",
+  ]);
+});
+
 test("content build blocks demo publication before generated output replacement", () => {
-  const generated = path.join(root, "src", "portfolio", "config.generated.ts");
+  const generated = path.join(root, "src", "site", "config.generated.ts");
   const before = fs.readFileSync(generated, "utf8");
 
   assert.throws(
@@ -205,10 +238,10 @@ test("selecting any template or plugin rewrites only profile-owned files", () =>
   const policy = loadBranchPolicy(root);
   const owned = profileOwnedFiles(policy);
   const catalog = loadCatalog(root);
-  for (const file of policy.profileSpecificFiles)
+  for (const file of Object.values(PROFILE_OUTPUTS))
     assert.ok(
       fs.existsSync(path.join(root, file)),
-      `Branch policy names a file nothing produces: ${file}`,
+      `PROFILE_OUTPUTS names a file nothing produces: ${file}`,
     );
   for (const template of catalog.templates) {
     const profile = structuredClone(demo);
@@ -222,4 +255,16 @@ test("selecting any template or plugin rewrites only profile-owned files", () =>
         `${template.id} rewrites ${target}, which the personal branch may not change`,
       );
   }
+});
+
+test("profile files are named once, in src/core/profile-files.mjs", () => {
+  const policy = loadBranchPolicy(root);
+  for (const field of ["profileConfig", "demoProfile", "profileSpecificFiles"])
+    assert.equal(policy[field], undefined, `the branch policy repeats ${field}`);
+  const owned = profileOwnedFiles(policy);
+  for (const file of [PROFILE_FILE, ...Object.values(PROFILE_OUTPUTS)])
+    assert.ok(owned.includes(file), `${file} is not profile-owned`);
+  assert.ok(!owned.includes(DEMO_PROFILE), "the demo profile is shared");
+  // A site on an older release still has a policy that lists files.
+  assert.ok(profileOwnedFiles({ ...policy, profileSpecificFiles: ["old.json"] }).includes("old.json"));
 });

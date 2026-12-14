@@ -3,6 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { SELECTION_OUTPUTS } from "../src/core/extensions.mjs";
+import {
+  DEMO_PROFILE,
+  PROFILE_FILE,
+  PROFILE_OUTPUTS,
+} from "../src/core/profile-files.mjs";
 
 function readJson(filename) {
   return JSON.parse(fs.readFileSync(filename, "utf8"));
@@ -12,10 +17,26 @@ export function loadBranchPolicy(root) {
   return readJson(path.join(root, "governance", "branch-policy.json"));
 }
 
-/** Files that follow the author's profile: its content outputs from the policy
- * plus whatever the selected template and plugins regenerate. */
+/** Files that follow the author's profile: the profile, its content outputs
+ * and whatever the selected template and plugins regenerate. A policy from
+ * an older release may still list files of its own. */
 export function profileOwnedFiles(policy) {
-  return [...new Set([...policy.profileSpecificFiles, ...SELECTION_OUTPUTS])];
+  return [
+    ...new Set([
+      PROFILE_FILE,
+      ...Object.values(PROFILE_OUTPUTS),
+      ...SELECTION_OUTPUTS,
+      ...(policy.profileSpecificFiles ?? []),
+    ]),
+  ];
+}
+
+/** Whether `file` (repository-relative, forward slashes) belongs to the
+ * site's profile rather than to the shared framework. */
+export function isProfileOwnedPath(policy, file) {
+  if (policy.sharedExceptions.includes(file)) return false;
+  if (profileOwnedFiles(policy).includes(file)) return true;
+  return policy.personalOnlyPrefixes.some((prefix) => file.startsWith(prefix));
 }
 
 export function resolveBoundaryTarget(root, env = process.env) {
@@ -58,16 +79,32 @@ export function sharedBaseCandidates({
   return [...new Set(candidates)];
 }
 
+/**
+ * The paths that differ from `base` (committed or not, HEAD when there is no
+ * base) plus untracked files. `git` runs a git
+ * command and returns its output. Renames count as a deletion and an
+ * addition: otherwise a shared file moved into a profile-owned folder would
+ * list only its new, profile-owned name and the boundary would miss it.
+ */
+export function changedPathsSince(git, base) {
+  const lines = (output) => output.split(/\r?\n/).filter(Boolean);
+  const untracked = lines(git("ls-files", "--others", "--exclude-standard"));
+  const tracked = lines(
+    git("diff", "--name-only", "--no-renames", base ?? "HEAD", "--"),
+  );
+  return [...new Set([...tracked, ...untracked])].sort();
+}
+
 export function evaluateProfileBoundary(
   root,
-  portfolio,
+  profile,
   { targetBranch = resolveBoundaryTarget(root) } = {},
 ) {
   const policy = loadBranchPolicy(root);
-  const demoPortfolio = readJson(path.join(root, policy.demoProfile));
+  const demoProfile = readJson(path.join(root, DEMO_PROFILE));
   const hasGitMetadata = fs.existsSync(path.join(root, ".git"));
   const canonicalSnapshot =
-    !hasGitMetadata && isDeepStrictEqual(portfolio, demoPortfolio);
+    !hasGitMetadata && isDeepStrictEqual(profile, demoProfile);
   const core =
     policy.coreBranches.includes(targetBranch) ||
     (targetBranch === "snapshot" && canonicalSnapshot);
@@ -75,32 +112,22 @@ export function evaluateProfileBoundary(
   const errors = [];
 
   if (core) {
-    if (portfolio.features?.demoRoutes !== true) {
+    if (!isDeepStrictEqual(profile, demoProfile)) {
       errors.push(
-        `${targetBranch} requires features.demoRoutes=true in ${policy.profileConfig}.`,
-      );
-    }
-    if (!isDeepStrictEqual(portfolio, demoPortfolio)) {
-      errors.push(
-        `${targetBranch} requires ${policy.profileConfig} to match ${policy.demoProfile}.`,
+        `${targetBranch} requires ${PROFILE_FILE} to match ${DEMO_PROFILE}.`,
       );
     }
   } else if (personal) {
-    if (portfolio.features?.demoRoutes !== false) {
+    if (isDeepStrictEqual(profile, demoProfile)) {
       errors.push(
-        `${policy.personalBranch} requires features.demoRoutes=false; refusing to publish the demo profile over the personal site.`,
-      );
-    }
-    if (isDeepStrictEqual(portfolio, demoPortfolio)) {
-      errors.push(
-        `${policy.personalBranch} cannot publish the canonical demo profile from ${policy.demoProfile}.`,
+        `${policy.personalBranch} cannot publish the canonical demo profile from ${DEMO_PROFILE}.`,
       );
     }
   }
 
   return {
     policy,
-    demoPortfolio,
+    demoProfile,
     targetBranch,
     core,
     personal,
@@ -108,8 +135,8 @@ export function evaluateProfileBoundary(
   };
 }
 
-export function assertProfilePublicationAllowed(root, portfolio, options) {
-  const result = evaluateProfileBoundary(root, portfolio, options);
+export function assertProfilePublicationAllowed(root, profile, options) {
+  const result = evaluateProfileBoundary(root, profile, options);
   if (!result.errors.length) return result;
 
   throw new Error(

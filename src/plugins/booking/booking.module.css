@@ -1,0 +1,83 @@
+/* The optional Book button: a pill at the bottom centre of the window that
+   joins the shared floating layout and steps aside for a template's own
+   bottom controls. */
+.button {
+  position: fixed;
+  z-index: var(--fw-plugin-layer, 18000);
+  left: 50%;
+  bottom: max(
+    var(--fw-floating-bottom-center, 18px),
+    env(safe-area-inset-bottom)
+  );
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 22px 12px 18px;
+  border-radius: 999px;
+  background: var(--fw-accent, #145a73);
+  color: var(--fw-on-accent, #ffffff);
+  font-family: var(--fw-font, system-ui, sans-serif);
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow:
+    0 10px 28px rgb(0 0 0 / 0.18),
+    0 2px 6px rgb(0 0 0 / 0.1);
+  translate: calc(-50% + var(--fw-float-x, 0px)) var(--fw-float-y, 0px);
+  transition:
+    opacity 200ms ease,
+    visibility 0s linear 0s,
+    filter 120ms ease;
+}
+.button svg {
+  width: 20px;
+  height: 20px;
+}
+.button:hover {
+  filter: brightness(1.08);
+}
+.button:focus-visible {
+  outline: 2px solid var(--fw-text, #18212b);
+  outline-offset: 3px;
+}
+:global(:root[data-fw-floating="tucked"]) .button {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 200ms ease,
+    visibility 0s linear 200ms;
+}
+
+.more,
+.note {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: color-mix(in srgb, currentColor 68%, transparent);
+}
+.note {
+  margin: 0;
+}
+.more a {
+  color: inherit;
+  font-weight: 600;
+}
+.moreDays {
+  margin-top: 8px;
+  min-height: 40px;
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

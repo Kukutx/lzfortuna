@@ -6,7 +6,7 @@ import test from "node:test";
 import { createHash } from "node:crypto";
 import ts from "typescript";
 
-const root = fileURLToPath(new URL("../src/components/refract/", import.meta.url));
+const root = fileURLToPath(new URL("../src/templates/_refract/", import.meta.url));
 const modules = new Map();
 // Load the real TypeScript modules without a second implementation or test build.
 async function moduleURL(path) {

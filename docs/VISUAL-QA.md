@@ -52,6 +52,18 @@ its pages (`qa/template.mjs`), never one profile's shape:
   in a disposable preview sandbox, with the demo profile filled from the
   sample, and runs the functionality and quality suites there: a change to
   shared code is checked against a shop even on a portfolio's branch.
+- `qa:templates` builds every template in the catalog for production, each in
+  its preview sandbox with the demo profile, its `sample.json` when it has one
+  and a sample Markdown article (`qa/fixtures/smoke-article.md`). Each page the
+  template publishes (home, writing, a tag, the article and its own pages, but
+  not the demo's own routes) must answer 200 and a missing address 404. At
+  360, 390, 768 and 1440 pixels no page may scroll sideways or log a console
+  error; at 390 and 1440, in light and dark color schemes, axe-core may find no
+  serious or critical WCAG 2.2 A/AA violation (moderate findings and best
+  practices are listed in `qa/template-smoke-report.json`); and with
+  JavaScript off, at least 80% of each page's text must be visible once the
+  CSS openings end. A template no profile selects is therefore still built and
+  checked on every pull request.
 
 Install the lockfile-pinned browsers with
 `node node_modules/playwright-core/cli.js install chromium firefox webkit`.
@@ -59,7 +71,9 @@ Run `npm run qa:visual-compare` after building. It compares against **tracked**
 baselines in `qa/baselines/<demo|personal>/<platform>/`, enforcing both a 1px
 geometry limit and a 0.2% changed-pixel limit (pixelmatch color threshold 0.15).
 Missing regions, missing baselines, damaged image hashes, and a changed browser
-version fail closed. Weather and wall-clock time are fixed; artwork is not masked.
+version fail closed. A pixel failure names each region over the limit with the
+rectangle that holds its changed pixels; a pass names the region closest to the
+limit. Weather and wall-clock time are fixed; artwork is not masked.
 The canonical screenshot CI uses Windows 2025 and Playwright's pinned Chromium;
 the Linux jobs test behavior separately. Baselines are not portable between OSes.
 

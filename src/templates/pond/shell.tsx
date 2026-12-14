@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { TemplateContext } from "@/core/contracts";
+import type { TemplateContext } from "@/extension";
 import { pondLabels, pondNav, type NavKey } from "./data";
 import { Nav } from "./nav";
 import s from "./pond.module.css";

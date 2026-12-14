@@ -37,12 +37,17 @@
   position: relative;
   z-index: 2;
 }
-/* The opening: the hero rises in with its greeting, the name follows letter
-   by letter (see CharReveal), the portrait settles into place and the bio
-   comes last. CSS, so it plays from the first paint; the server HTML is the
-   final state, and without JavaScript or with reduced motion everything is
-   simply there. The section drops `data-opening` once it has played, so a
-   later change of preference or a print never replays it. */
+/* The opening: the hero rises into place while its greeting fades up, the
+   name follows letter by letter (see CharReveal), the portrait drops onto the
+   page and the bio trails a moment behind. CSS, so it plays from the first
+   paint; the server HTML is the final state, and without JavaScript or with
+   reduced motion everything is simply there. The section drops
+   `data-opening` once it has played, so a later change of preference or a
+   print never replays it.
+   The bio and the portrait, the largest things on the first screen, move but
+   never start transparent: they can be read and seen from the first paint
+   instead of when the opening ends, which browsers report as the page's
+   largest paint. The greeting, the name and the actions still fade in. */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .hero-section[data-opening] .hero-content {
     animation: hero-intro-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
@@ -50,13 +55,19 @@
   .hero-section[data-opening] .hero-greeting > span {
     animation: hero-intro-greeting 0.5s ease-in-out backwards;
   }
+  .hero-section[data-opening] .hero-wave,
+  .hero-section[data-opening] #profile-actions {
+    animation: hero-intro-fade 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .hero-section[data-opening] #profile-actions {
+    animation-delay: 0.2s;
+  }
   .hero-section[data-opening] .hero-image-side {
-    animation: hero-intro-portrait 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.5s
+    animation: hero-intro-portrait 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s
       backwards;
   }
   .hero-section[data-opening] .hero-bio {
-    animation: hero-intro-bio 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.75s
-      backwards;
+    animation: hero-intro-bio 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.1s backwards;
   }
   @supports (animation-timing-function: linear(0, 1)) {
     .hero-section[data-opening] .hero-image-side {
@@ -66,8 +77,12 @@
 }
 @keyframes hero-intro-rise {
   from {
-    opacity: 0;
     transform: translateY(18px);
+  }
+}
+@keyframes hero-intro-fade {
+  from {
+    opacity: 0;
   }
 }
 @keyframes hero-intro-greeting {
@@ -78,19 +93,19 @@
 }
 @keyframes hero-intro-portrait {
   from {
-    opacity: 0;
     transform: translateY(-12px) scale(0.86);
   }
 }
 @keyframes hero-intro-bio {
   from {
-    opacity: 0;
     transform: translateY(16px);
   }
 }
 @media print {
   .hero-section[data-opening] .hero-content,
   .hero-section[data-opening] .hero-greeting > span,
+  .hero-section[data-opening] .hero-wave,
+  .hero-section[data-opening] #profile-actions,
   .hero-section[data-opening] .hero-image-side,
   .hero-section[data-opening] .hero-bio {
     animation: none;

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { TemplateModule } from "@/core/contracts";
+import type { TemplateModule } from "@/extension";
 import styles from "./bottega.module.css";
 import { Wordmark } from "./parts";
 import { external, shopOf } from "./shop";

@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { loadCatalog } from "../src/core/extensions.mjs";
 import { startPreview } from "../scripts/template-preview.mjs";
+import { PROFILE_FILE } from "../src/core/profile-files.mjs";
 
 // Templates of another category than the profile's own are never rendered by
 // the site under test, so their checks would never run. Each store template
@@ -64,7 +65,7 @@ for (const template of templates) {
       root,
       ".generated",
       `template-preview-${template.id}`,
-      "portfolio.json",
+      PROFILE_FILE,
     );
     console.log(`\nTemplate sample ${template.id}: ${base}`);
     for (const script of ["functionality.mjs", "quality.mjs"])

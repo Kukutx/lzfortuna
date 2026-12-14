@@ -6,7 +6,7 @@ its own hand-made files under `content/assets/portfolio/`.
 
 ## Start one
 
-1. Point `portfolio.json > site.resume` at the two files the build should
+1. Point `site.json > site.resume` at the two files the build should
    write. They must be author assets under `/portfolio/`, and the preview must
    be PNG, JPEG or WebP:
 

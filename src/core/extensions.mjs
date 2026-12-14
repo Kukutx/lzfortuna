@@ -2,21 +2,78 @@ import fs from "node:fs";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import points from "./extension-points.json" with { type: "json" };
+import { loadBlocks, requirableBlocks } from "./blocks.mjs";
+import { isHttpsOrigin, isHttpsUrl } from "../config/security-headers.mjs";
 
-export const API_VERSION = 1;
+/** The extension API a manifest's `apiVersion` names. `version` is current;
+ * manifests written for an older version down to `oldestSupported` still load,
+ * with a warning (docs/EXTENSION-API.md). */
+export const API_VERSION = points.api.version;
+export const OLDEST_API_VERSION = points.api.oldestSupported;
 export const SLOTS = Object.keys(points.slots);
-/** Profile blocks the shared schema leaves optional (a dotted path for a
- * block inside another); a template that renders one names it under
- * "requires" and publication insists on it for that template. A shop needs
- * no email address, a portfolio does. */
-export const OPTIONAL_BLOCKS = Object.freeze([
-  "photography",
-  "footerBook",
-  "interlude",
-  "store",
-  "site.contact",
-]);
+const DEPRECATION_KINDS = ["slot", "view", "manifest-field", "export"];
 
+/** Checks the deprecation register in extension-points.json: each entry names
+ * what is deprecated, the release that deprecated it, the API version that
+ * removes it and what to use instead. */
+export function validateDeprecations(api = points.api) {
+  if (
+    !Number.isInteger(api.version) ||
+    !Number.isInteger(api.oldestSupported) ||
+    api.oldestSupported < 1 ||
+    api.oldestSupported > api.version ||
+    !Array.isArray(api.deprecations)
+  )
+    throw new Error(
+      "extension-points.json: api needs whole version >= oldestSupported >= 1 and a deprecations list",
+    );
+  const seen = new Set();
+  for (const entry of api.deprecations) {
+    const key = `${entry?.kind}:${entry?.name}`;
+    if (
+      !DEPRECATION_KINDS.includes(entry?.kind) ||
+      typeof entry.name !== "string" ||
+      !entry.name ||
+      !/^\d+\.\d+\.\d+$/.test(entry.since ?? "") ||
+      !Number.isInteger(entry.removedIn) ||
+      entry.removedIn <= api.oldestSupported ||
+      typeof entry.replacement !== "string" ||
+      !entry.replacement.trim() ||
+      seen.has(key)
+    )
+      throw new Error(
+        `extension-points.json: deprecation ${key} needs kind (${DEPRECATION_KINDS.join(", ")}), name, since (x.y.z), removedIn (an API version after ${api.oldestSupported}) and replacement, once`,
+      );
+    seen.add(key);
+  }
+}
+
+const manifestWarnings = new WeakMap();
+/** What a loaded manifest still uses that the API has deprecated. */
+export function extensionWarnings(manifest) {
+  return manifestWarnings.get(manifest) ?? [];
+}
+
+/** Warnings for a manifest written for an older API version or using what
+ * the register deprecates. */
+export function deprecationWarnings(manifest, kind, api = points.api) {
+  const used = {
+    slot: manifest.slots ?? [],
+    view: kind === "templates" ? Object.keys(manifest.entries ?? {}) : [],
+    "manifest-field": Object.keys(manifest),
+  };
+  const warnings = [];
+  if (manifest.apiVersion < api.version)
+    warnings.push(
+      `${manifest.id} is written for extension API ${manifest.apiVersion}; ${api.version} is current. See docs/EXTENSION-API.md for the changes, then raise apiVersion.`,
+    );
+  for (const entry of api.deprecations)
+    if (used[entry.kind]?.includes(entry.name))
+      warnings.push(
+        `${manifest.id} uses ${entry.kind} ${entry.name}, deprecated since ${entry.since} and removed in extension API ${entry.removedIn}: ${entry.replacement}`,
+      );
+  return warnings;
+}
 /** The value at a dotted path in a profile, or undefined. */
 export function profileValue(profile, dotted) {
   return dotted
@@ -30,22 +87,6 @@ export const implementationRoot = path.resolve(import.meta.dirname, "../..");
 const idPattern = /^[a-z][a-z0-9-]*$/;
 const entryPattern = /^[a-z][a-z0-9-]*\.tsx$/;
 const optionValidators = new WeakMap();
-
-function isHttpsUrl(value) {
-  try {
-    const url = new URL(value);
-    return (
-      typeof value === "string" &&
-      /^https:\/\//.test(value) &&
-      !/[\s\\]/.test(value) &&
-      url.protocol === "https:" &&
-      !url.username &&
-      !url.password
-    );
-  } catch {
-    return false;
-  }
-}
 
 function optionsValidator(schema) {
   return new Ajv2020({ allErrors: true, strict: false })
@@ -205,6 +246,26 @@ function validatePluginBudget(manifest) {
     );
 }
 
+/** Services one enabled plugin may provide to the others. Each is offered by
+ * at most one plugin, and the core tells every plugin whether it is there
+ * (PluginContext.capabilities), so a consumer never guesses from timing. */
+export const PLUGIN_CAPABILITIES = Object.freeze(["consent"]);
+
+function validatePluginProvides(manifest) {
+  const provides = manifest.provides;
+  if (provides === undefined) return;
+  if (
+    !Array.isArray(provides) ||
+    !provides.length ||
+    new Set(provides).size !== provides.length ||
+    provides.some((name) => !PLUGIN_CAPABILITIES.includes(name)) ||
+    !manifest.slots?.length
+  )
+    throw new Error(
+      `${manifest.id}: provides lists capabilities from ${PLUGIN_CAPABILITIES.join(", ")} and needs a slot to run in`,
+    );
+}
+
 /** Kinds of site a template makes, for the gallery; `personal` by default. */
 export const TEMPLATE_CATEGORIES = Object.freeze(["personal", "store"]);
 
@@ -312,6 +373,8 @@ export function templatePages(resolved) {
 
 /** Catalogs contain trusted local source, never executable paths from a profile. */
 export function loadCatalog(root = implementationRoot) {
+  validateDeprecations();
+  const blocks = loadBlocks(root);
   const read = (kind) => {
     const directory = path.join(root, "src", kind);
     let directories;
@@ -347,9 +410,16 @@ export function loadCatalog(root = implementationRoot) {
         }
         if (!idPattern.test(manifest.id) || manifest.id !== item.name)
           throw new Error(`Invalid ${kind} id in ${filename}`);
-        if (manifest.apiVersion !== API_VERSION)
+        if (
+          !Number.isInteger(manifest.apiVersion) ||
+          manifest.apiVersion > API_VERSION
+        )
           throw new Error(
-            `${manifest.id}: unsupported extension API ${manifest.apiVersion}`,
+            `${manifest.id}: written for extension API ${manifest.apiVersion}, which this FolioWeave does not have (it supports ${OLDEST_API_VERSION} to ${API_VERSION}). Upgrade FolioWeave or use an older release of ${manifest.id}.`,
+          );
+        if (manifest.apiVersion < OLDEST_API_VERSION)
+          throw new Error(
+            `${manifest.id}: extension API ${manifest.apiVersion} is no longer supported (the oldest is ${OLDEST_API_VERSION}). docs/EXTENSION-API.md lists what changed.`,
           );
         if (!/^\d+\.\d+\.\d+$/.test(manifest.version) || !manifest.name?.trim())
           throw new Error(
@@ -380,6 +450,7 @@ export function loadCatalog(root = implementationRoot) {
           validatePluginPage(manifest, directory);
           validatePluginAction(manifest, directory);
           validatePluginBudget(manifest);
+          validatePluginProvides(manifest);
         } else validateTemplateExtras(manifest, directory);
         const entries =
           kind === "templates"
@@ -418,15 +489,17 @@ export function loadCatalog(root = implementationRoot) {
             manifest.sections.some((section) => !idPattern.test(section)))
         )
           throw new Error(`${manifest.id}: invalid section ids`);
-        if (
-          manifest.requires !== undefined &&
-          (kind !== "templates" ||
+        if (manifest.requires !== undefined) {
+          const requirable = requirableBlocks(blocks, manifest.id);
+          if (
+            kind !== "templates" ||
             !Array.isArray(manifest.requires) ||
-            manifest.requires.some((block) => !OPTIONAL_BLOCKS.includes(block)))
-        )
-          throw new Error(
-            `${manifest.id}: requires may only list ${OPTIONAL_BLOCKS.join(", ")}`,
-          );
+            manifest.requires.some((block) => !requirable.includes(block))
+          )
+            throw new Error(
+              `${manifest.id}: requires may only list ${requirable.join(", ")}`,
+            );
+        }
         if (!manifest.optionsSchema || manifest.optionsSchema.type !== "object")
           throw new Error(
             `${manifest.id}: optionsSchema must describe an object`,
@@ -440,6 +513,7 @@ export function loadCatalog(root = implementationRoot) {
           manifest,
           optionsValidator(manifest.optionsSchema),
         );
+        manifestWarnings.set(manifest, deprecationWarnings(manifest, kind));
         networkFromOptions(manifest, {});
         for (const [directive, origins] of Object.entries(
           manifest.network ?? {},
@@ -455,19 +529,17 @@ export function loadCatalog(root = implementationRoot) {
             !Array.isArray(origins)
           )
             throw new Error(`${manifest.id}: invalid network declaration`);
-          for (const origin of origins) {
-            const url = new URL(origin);
-            if (url.protocol !== "https:" || url.origin !== origin)
+          for (const origin of origins)
+            if (!isHttpsOrigin(origin) || new URL(origin).origin !== origin)
               throw new Error(
                 `${manifest.id}: network sources must be exact HTTPS origins`,
               );
-          }
         }
         return manifest;
       })
       .sort((a, b) => a.id.localeCompare(b.id));
   };
-  return { templates: read("templates"), plugins: read("plugins") };
+  return { templates: read("templates"), plugins: read("plugins"), blocks };
 }
 
 export function validateExtensionOptions(manifest, options) {
@@ -481,20 +553,26 @@ export function validateExtensionOptions(manifest, options) {
       return `  - ${where || "options"}${name ? ` "${name}"` : ""}: ${error.message}`;
     });
     throw new Error(
-      `${manifest.id} options are not valid:\n${[...new Set(problems)].join("\n")}\nSet them in portfolio.json or pass --options <file.json> to the CLI; ${manifest.id}'s manifest.json lists the accepted fields.`,
+      `${manifest.id} options are not valid:\n${[...new Set(problems)].join("\n")}\nSet them in site.json or pass --options <file.json> to the CLI; ${manifest.id}'s manifest.json lists the accepted fields.`,
     );
   }
 }
 
 /** Publication insists on the optional profile blocks the selected template
  * renders. Resolving extensions alone does not: it also serves partial configs. */
-export function requireProfileBlocks(config, template) {
-  const missing = (template.requires ?? []).filter(
+/** Blocks a template requires that the profile does not have yet. The
+ * catalog has already checked that each one is a block or optional field. */
+export function missingProfileBlocks(config, template) {
+  return (template.requires ?? []).filter(
     (block) => profileValue(config, block) === undefined,
   );
+}
+
+export function requireProfileBlocks(config, template) {
+  const missing = missingProfileBlocks(config, template);
   if (missing.length)
     throw new Error(
-      `${template.id} needs ${missing.map((block) => `"${block}"`).join(", ")} in portfolio.json. Add ${missing.length > 1 ? "those blocks" : "that block"}, or select a template that does not use ${missing.length > 1 ? "them" : "it"}.`,
+      `${template.id} needs ${missing.map((block) => `"${block}"`).join(", ")} in site.json. Add ${missing.length > 1 ? "those blocks" : "that block"}, or select a template that does not use ${missing.length > 1 ? "them" : "it"}.`,
     );
 }
 
@@ -528,6 +606,15 @@ export function resolveExtensions(config, catalog = loadCatalog()) {
       manifest,
     });
   }
+  const providers = new Map();
+  for (const plugin of plugins)
+    for (const capability of plugin.manifest.provides ?? []) {
+      if (providers.has(capability))
+        throw new Error(
+          `${plugin.id}: ${capability} is already provided by ${providers.get(capability)}; enable only one of them`,
+        );
+      providers.set(capability, plugin.id);
+    }
   const pages = new Map();
   for (const plugin of plugins) {
     const page = plugin.manifest.page;
@@ -570,23 +657,23 @@ function resolvedNetwork(resolved) {
   return network;
 }
 
-const viewTarget = (filename) =>
-  `src/portfolio/template-${filename}.generated.ts`;
-const slotTarget = (filename) =>
-  `src/portfolio/plugins-${filename}.generated.tsx`;
+const viewTarget = (filename) => `src/site/template-${filename}.generated.ts`;
+const slotTarget = (filename) => `src/site/plugins-${filename}.generated.tsx`;
 /** Every file a template or plugin selection rewrites. The branch policy reads
  * this list, so a new view or slot is profile-owned the moment it is declared. */
-const PAGES_TARGET = "src/portfolio/plugin-pages.generated.tsx";
-const PAGE_LINKS_TARGET = "src/portfolio/plugin-page-links.generated.tsx";
+const PAGES_TARGET = "src/site/plugin-pages.generated.tsx";
+const PAGE_LINKS_TARGET = "src/site/plugin-page-links.generated.tsx";
+const CAPABILITIES_TARGET = "src/site/plugin-capabilities.generated.ts";
 export const SELECTION_OUTPUTS = Object.freeze([
-  "src/portfolio/security.generated.json",
-  "src/portfolio/template.generated.ts",
+  "src/site/security.generated.json",
+  "src/site/template.generated.ts",
   ...Object.values(points.views).map(viewTarget),
   ...Object.values(points.slots).map(slotTarget),
   PAGES_TARGET,
   PAGE_LINKS_TARGET,
+  CAPABILITIES_TARGET,
   ...Object.values(points.optionalViews).map(viewTarget),
-  "src/portfolio/template-pages.generated.tsx",
+  "src/site/template-pages.generated.tsx",
 ]);
 
 /** Optional views fall back to the core's own implementation. */
@@ -602,7 +689,7 @@ function templatePageOutput(resolved) {
       `@/templates/${resolved.template.id}/${page.entry.replace(/\.tsx$/, "")}`,
     );
   return {
-    target: "src/portfolio/template-pages.generated.tsx",
+    target: "src/site/template-pages.generated.tsx",
     contents: `// Generated template page entries; imports only the selected template's pages.\nimport 'server-only';\nimport type { TemplatePageEntry } from '@/core/contracts';\n${pages.map((page, i) => `import Page${i}, { describe as describe${i} } from ${importOf(page)};`).join("\n")}${pages.length ? "\n" : ""}export const templatePages: TemplatePageEntry[] = [${pages.map((page, i) => `\n  { id: ${JSON.stringify(page.id)}, path: ${JSON.stringify(page.path)}, href: ${JSON.stringify(page.href)}, Page: Page${i}, describe: describe${i} },`).join("")}${pages.length ? "\n" : ""}];\n`,
   };
 }
@@ -659,25 +746,33 @@ export function extensionOutputs(resolved) {
     `@/${kind}/${manifest.id}/${filename.replace(/\.tsx$/, "")}`;
   return [
     {
-      target: "src/portfolio/security.generated.json",
+      target: "src/site/security.generated.json",
       contents: JSON.stringify(resolvedNetwork(resolved), null, 2) + "\n",
     },
     {
-      target: "src/portfolio/template.generated.ts",
-      contents: `// Generated configuration only; never import view implementations here.\nimport 'server-only';\nexport const templateId = ${JSON.stringify(template.id)};\nexport const templateOptions = ${JSON.stringify(options)};\nexport const templateCategory: ${TEMPLATE_CATEGORIES.map((category) => JSON.stringify(category)).join(" | ")} = ${JSON.stringify(template.category ?? "personal")};\n`,
+      target: "src/site/template.generated.ts",
+      contents: `// Generated configuration only; never import view implementations here.\nimport 'server-only';\nexport const templateId = ${JSON.stringify(template.id)};\nexport const templateOptions = ${JSON.stringify(options)};\nexport const templateCategory: ${TEMPLATE_CATEGORIES.map((category) => JSON.stringify(category)).join(" | ")} = ${JSON.stringify(template.category ?? "personal")};\n// The addresses of the template's own pages, for the sitemap and menus: a\n// route that lists them must not load the pages themselves.\nexport const templatePageLinks: { id: string; href: string }[] = ${JSON.stringify(templatePages(resolved).map((page) => ({ id: page.id, href: page.href })))};\n`,
     },
     ...Object.entries(points.views).map(([view, filename]) => ({
       target: viewTarget(filename),
-      contents: `// Generated route entry.\nimport 'server-only';\nimport View from ${JSON.stringify(entry("templates", template, template.entries[view]))};\nimport type { TemplateModule } from '@/core/contracts';\nconst ActiveView: TemplateModule[${JSON.stringify(view)}] = View;\nexport default ActiveView;\n`,
+      contents:
+        view === "Layout"
+          ? // The layout entry may also name the template's browser colours.
+            `// Generated route entry.\nimport 'server-only';\nimport View, * as Entry from ${JSON.stringify(entry("templates", template, template.entries[view]))};\nimport type { TemplateModule } from '@/core/contracts';\nconst ActiveView: TemplateModule["Layout"] = View;\nexport default ActiveView;\nexport const browserColors: TemplateModule["browserColors"] = (Entry as Pick<TemplateModule, "browserColors">).browserColors;\n`
+          : `// Generated route entry.\nimport 'server-only';\nimport View from ${JSON.stringify(entry("templates", template, template.entries[view]))};\nimport type { TemplateModule } from '@/core/contracts';\nconst ActiveView: TemplateModule[${JSON.stringify(view)}] = View;\nexport default ActiveView;\n`,
     })),
     ...Object.entries(points.slots).map(([slot, filename]) => {
       const selected = plugins.filter((plugin) => plugin.slot === slot);
       return {
         target: slotTarget(filename),
-        contents: `// Generated slot entry; imports only plugins for this slot.\nimport 'server-only';\nimport type { PluginContext } from '@/core/contracts';\n${selected.length ? "import { PluginBoundary } from '@/core/plugin-boundary';\n" : ""}${selected.map((plugin, i) => `import Plugin${i} from ${JSON.stringify(entry("plugins", plugin.manifest))};`).join("\n")}\nexport default function PluginSlot(${selected.length ? "{ context }" : "_props"}: { context: PluginContext }) {\n${selected.length ? "" : "  void _props;\n"}  return ${selected.length ? `<>${selected.map((plugin, i) => `<PluginBoundary key={${JSON.stringify(plugin.id)} + ":" + (context.article?.id ?? "site")} name={${JSON.stringify(plugin.manifest.name)}}><Plugin${i} options={${JSON.stringify(plugin.options)}} context={context} /></PluginBoundary>`).join("")}</>` : "null"};\n}\n`,
+        contents: `// Generated slot entry; imports only plugins for this slot.\nimport 'server-only';\nimport type { PluginContext } from '@/core/contracts';\n${selected.length ? "import { PluginBoundary } from '@/core/plugin-boundary';\nimport { pluginOptions } from '@/i18n/server';\n" : ""}${selected.map((plugin, i) => `import Plugin${i} from ${JSON.stringify(entry("plugins", plugin.manifest))};`).join("\n")}\nexport default function PluginSlot(${selected.length ? "{ context }" : "_props"}: { context: PluginContext }) {\n${selected.length ? "" : "  void _props;\n"}  return ${selected.length ? `<>${selected.map((plugin, i) => `<PluginBoundary key={${JSON.stringify(plugin.id)} + ":" + (context.article?.id ?? "site")} name={${JSON.stringify(plugin.manifest.name)}}><Plugin${i} options={pluginOptions(${JSON.stringify(plugin.id)}, context.locale, ${JSON.stringify(plugin.options)})} context={{ ...context, slot: ${JSON.stringify(slot)} }} /></PluginBoundary>`).join("")}</>` : "null"};\n}\n`,
       };
     }),
     ...pageOutputs(plugins),
+    {
+      target: CAPABILITIES_TARGET,
+      contents: `// Generated: what enabled plugins provide to each other.\nimport 'server-only';\nimport type { PluginCapabilities } from '@/core/contracts';\nexport const pluginCapabilities: PluginCapabilities = ${JSON.stringify(Object.fromEntries(PLUGIN_CAPABILITIES.map((name) => [name, plugins.some((plugin) => plugin.manifest.provides?.includes(name))])))};\n`,
+    },
     ...Object.entries(points.optionalViews).map(([view, filename]) => ({
       target: viewTarget(filename),
       contents: `// Generated route entry; the core's view when the template has none.\nimport 'server-only';\nimport View from ${JSON.stringify(template.entries[view] ? entry("templates", template, template.entries[view]) : DEFAULT_VIEWS[view])};\nimport type { TemplateModule } from '@/core/contracts';\nconst ActiveView: NonNullable<TemplateModule[${JSON.stringify(view)}]> = View;\nexport default ActiveView;\n`,

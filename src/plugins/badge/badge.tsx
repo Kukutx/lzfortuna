@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -12,7 +11,8 @@ import {
   type PointerEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import type { PluginProps } from "@/core/contracts";
+import type { PluginProps } from "@/extension";
+import { usePagePath } from "@/hooks/use-page-path";
 import { badgeCopy } from "./copy";
 import { MiniFace } from "./mini-face";
 import { MiniHardware } from "./mini-hardware";
@@ -57,7 +57,7 @@ const serverReady = () => false;
 function Badge({ options, context }: PluginProps<BadgeOptions>) {
   const settings = useMemo(() => badgeSettings(options), [options]);
   const text = badgeCopy(context.locale, settings.copy);
-  const pathname = usePathname();
+  const { pathname } = usePagePath();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);

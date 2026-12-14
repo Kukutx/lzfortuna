@@ -10,18 +10,21 @@
 //
 // A sandbox under .generated/template-preview-<id>/ links the real source
 // (templates, plugins, components, styles…) so edits show up live, and owns a
-// private copy of everything a content build writes: src/portfolio, src/blog,
-// public/portfolio, .generated and portfolio.json. It then runs the normal
+// private copy of everything a content build writes: src/site, src/blog,
+// public/portfolio, .generated and site.json. It then runs the normal
 // content build there and a development server. Nothing is written to the
 // repository's own profile or generated files.
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs/promises";
-import net from "node:net";
+import { freePort } from "./free-port.mjs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { watch as fsWatch } from "node:fs";
 import { prepareContent, publishContent } from "./content-build.mjs";
+import { isEntry } from "./entry.mjs";
+import { fillFromSample } from "./template-sample.mjs";
+import { DEMO_PROFILE, PROFILE_FILE } from "../src/core/profile-files.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const generated = path.join(root, ".generated");
@@ -31,7 +34,7 @@ const COPIED_FILES = [
   "package.json",
   "tsconfig.json",
   "next.config.ts",
-  "portfolio.schema.json",
+  "site.schema.json",
 ];
 const LINKED_DIRECTORIES = ["node_modules", "content", "governance"];
 
@@ -43,7 +46,8 @@ function sandboxOf(id) {
   return path.join(generated, `template-preview-${id}`);
 }
 
-const LOCK = "preview.lock";
+/** Names the process serving a sandbox; see `owner`. */
+export const LOCK = "preview.lock";
 
 function alive(pid) {
   try {
@@ -66,7 +70,7 @@ async function owner(directory) {
 /** Unlink every link first, so removal can never follow one into the repo.
  * A sandbox another live process is serving (Studio, another preview) is
  * never touched: its preview would break mid-use. */
-async function removeSandbox(directory) {
+export async function removeSandbox(directory) {
   if (path.dirname(directory) !== generated)
     throw new Error(`Refusing to remove ${directory}`);
   const pid = await owner(directory);
@@ -120,19 +124,6 @@ function deepMerge(base, overlay) {
   for (const [key, value] of Object.entries(overlay))
     result[key] = key in base ? deepMerge(base[key], value) : value;
   return result;
-}
-
-async function freePort(preferred) {
-  const tryPort = (port) =>
-    new Promise((resolve) => {
-      const server = net.createServer();
-      server.once("error", () => resolve(null));
-      server.listen(port, "127.0.0.1", () => {
-        const { port: chosen } = server.address();
-        server.close(() => resolve(chosen));
-      });
-    });
-  return (preferred && (await tryPort(preferred))) || tryPort(0);
 }
 
 async function readJson(file) {
@@ -196,9 +187,9 @@ export async function prepareSandbox({
 
   const source =
     profile === "author"
-      ? path.join(root, "portfolio.json")
+      ? path.join(root, PROFILE_FILE)
       : profile === "demo"
-        ? path.join(root, "governance/demo-portfolio.json")
+        ? path.join(root, DEMO_PROFILE)
         : path.resolve(profile);
   let config = await readJson(source);
   for (const file of merges)
@@ -208,19 +199,16 @@ export async function prepareSandbox({
     id: template,
     settings: config.template?.settings ?? {},
   };
-  // A fill only supplies what the profile lacks: whole top-level blocks, and
-  // this template's settings when the author has none yet.
-  for (const file of fills) {
-    const sample = await readJson(path.resolve(file));
-    for (const [key, value] of Object.entries(sample))
-      if (key !== "template" && config[key] === undefined) config[key] = value;
-    const settings = sample.template?.settings?.[template];
-    if (settings && config.template.settings[template] === undefined)
-      config.template.settings[template] = settings;
-  }
+  // A fill only supplies what the profile lacks (template-sample.mjs).
+  for (const file of fills)
+    config = fillFromSample(
+      config,
+      await readJson(path.resolve(file)),
+      template,
+    );
   // Only enabled plugins whose slots the template offers can come along.
   await fs.writeFile(
-    path.join(directory, "portfolio.json"),
+    path.join(directory, PROFILE_FILE),
     JSON.stringify(config, null, 2) + "\n",
   );
   const prepared = await prepareContent(directory);
@@ -369,8 +357,4 @@ Stop with Ctrl+C; the sandbox is removed then.
   preview.child.on("exit", () => void stop());
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
-)
-  await main();
+if (isEntry(import.meta)) await main();

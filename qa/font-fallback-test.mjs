@@ -2,19 +2,10 @@ import { resolveChromePath } from "./chrome.mjs";
 import { chromium } from "playwright-core";
 import fs from "node:fs/promises";
 import { qaTemplate } from "./template.mjs";
-const FONT_SENTINEL_ROUTES = Object.freeze(["/district", "/clipt"]);
 
 const base = process.env.BASE_URL || "http://127.0.0.1:4181";
-const portfolio = JSON.parse(
-  await fs.readFile(new URL("../portfolio.json", import.meta.url), "utf8"),
-);
-const demoRoutesEnabled = portfolio.features?.demoRoutes !== false;
 const template = qaTemplate();
-const routes = [
-  "/",
-  ...(demoRoutesEnabled ? FONT_SENTINEL_ROUTES : []),
-  ...template.pages.map((page) => page.href),
-];
+const routes = ["/", ...template.pages.map((page) => page.href)];
 // Classic's own families; any other template's web fonts are all of its faces.
 const webFamily = template.classic
   ? /Google Sans|Inter|Newsreader|Instrument|Satoshi|Caveat/
@@ -44,16 +35,12 @@ async function scan(route, blockFonts = false) {
   await page.waitForTimeout(1500);
 
   const data = await page.evaluate((families) => {
-    const block = [...document.querySelectorAll("h3")]
-      .find((element) => element.textContent?.includes("Blockbuster Tuesdays"))
-      ?.parentElement?.querySelector("p");
     const firstWork = document.querySelector("#work .work-item");
 
     return {
       height: document.documentElement.scrollHeight,
       overflow: document.documentElement.scrollWidth > innerWidth + 1,
       contentVisible: Boolean(document.querySelector("h1")?.getBoundingClientRect().height),
-      blockHeight: block?.getBoundingClientRect().height,
       workHeight: firstWork?.getBoundingClientRect().height,
       faces: [...document.fonts]
         .filter((font) => font.status === "loaded")
@@ -85,7 +72,6 @@ for (const route of routes) {
     contentVisible: normal.contentVisible && blocked.contentVisible,
     overflow: normal.overflow || blocked.overflow,
     heightEqual: normal.height === blocked.height,
-    blockHeightEqual: close(normal.blockHeight, blocked.blockHeight),
     workHeightEqual: close(normal.workHeight, blocked.workHeight),
   });
 }

@@ -1,15 +1,23 @@
 // npm run deploy: provider selection and the per-host configuration it writes.
 import assert from "node:assert/strict";
 import test from "node:test";
+import fsSync from "node:fs";
 import {
   cloudflareAssetHeaders,
   firebaseConfig,
+  promoteDefaultLanguage,
   removeUnpublished,
   target,
   wranglerConfig,
 } from "../scripts/deploy.mjs";
+import { languageRedirects, languageRewrites } from "../src/config/language-routes.mjs";
 import { OPTIMISED_IMAGE_CACHE, withImageCaching } from "../src/config/image-cache.mjs";
+import { securityHeaders } from "../src/config/security-headers.mjs";
 import { nextRedirects, profileRedirects } from "../src/config/redirects.mjs";
+
+const languages = JSON.parse(
+  fsSync.readFileSync(new URL("../src/site/languages.generated.json", import.meta.url), "utf8"),
+);
 
 const profile = {
   site: { origin: "https://example.vercel.app" },
@@ -48,12 +56,65 @@ test("the Cloudflare Worker config carries what the Next adapter needs", () => {
 });
 
 test("Firebase serves the export with the site's headers and the weather service allowed", () => {
-  const { hosting } = firebaseConfig("example-site");
+  const { hosting } = firebaseConfig("example-site", [], { weather: true, network: {} });
   assert.equal(hosting.site, "example-site");
   assert.equal(hosting.public, "out");
   const headers = Object.fromEntries(hosting.headers[0].headers.map((h) => [h.key, h.value]));
   assert.match(headers["Content-Security-Policy"], /connect-src 'self'[^;]*https:\/\/api\.open-meteo\.com/);
   assert.match(headers["Strict-Transport-Security"], /max-age=/);
+});
+
+test("the weather service is allowed on a static host only when the profile shows the weather", () => {
+  const policy = (options) =>
+    firebaseConfig("example-site", [], { network: {}, ...options }).hosting.headers[0].headers.find(
+      (h) => h.key === "Content-Security-Policy",
+    ).value;
+  assert.doesNotMatch(policy({ weather: false }), /open-meteo/);
+  assert.match(policy({ weather: true }), /open-meteo/);
+  assert.equal(target({ ...profile, features: { weather: true } }).weather, true);
+  assert.equal(target(profile).weather, false);
+});
+
+test("Cloudflare static assets carry the same security headers as pages", () => {
+  const network = { "frame-src": ["https://giscus.app"] };
+  const file = cloudflareAssetHeaders({ network, hsts: {} });
+  const [all, hashed] = file.split(/(?<=\n)(?=\/)/);
+  assert.match(all, /^\/\*\n/);
+  for (const { key, value } of securityHeaders({ network, hsts: {} }))
+    assert.ok(all.includes(`\n  ${key}: ${value}\n`), key);
+  assert.match(all, /frame-src 'self' https:\/\/giscus\.app/);
+  assert.doesNotMatch(all, /open-meteo/, "the Worker answers the weather itself");
+  assert.match(hashed, /^\/_next\/static\/\*\n  Cache-Control: public, max-age=31536000, immutable\n$/);
+  // Cloudflare refuses header lines longer than 2,000 characters.
+  for (const line of file.split("\n")) assert.ok(line.length <= 2000, line.slice(0, 40));
+});
+
+test("HSTS covers this host alone unless the profile opts in to more", () => {
+  const hsts = (settings) =>
+    securityHeaders({ hsts: settings }).find((h) => h.key === "Strict-Transport-Security").value;
+  assert.equal(hsts(undefined), "max-age=63072000");
+  assert.equal(hsts({ maxAge: 300 }), "max-age=300");
+  assert.equal(hsts({ maxAge: 0 }), "max-age=0", "0 lets a site take the rule back");
+  assert.equal(hsts({ includeSubDomains: true }), "max-age=63072000; includeSubDomains");
+  assert.equal(
+    hsts({ includeSubDomains: true, preload: true }),
+    "max-age=63072000; includeSubDomains; preload",
+  );
+  // The preload list takes only a year or more over every subdomain.
+  for (const settings of [{ preload: true }, { includeSubDomains: true, preload: true, maxAge: 86400 }])
+    assert.throws(() => hsts(settings), /preload needs includeSubDomains/, JSON.stringify(settings));
+  assert.throws(() => hsts({ maxAge: -1 }), /whole seconds/);
+  // Every host gets the profile's choice.
+  const opted = { includeSubDomains: true };
+  assert.match(cloudflareAssetHeaders({ network: {}, hsts: opted }), /Strict-Transport-Security: max-age=63072000; includeSubDomains\n/);
+  const firebase = firebaseConfig("example-site", [], { network: {}, hsts: opted }).hosting.headers[0].headers;
+  assert.equal(firebase.find((h) => h.key === "Strict-Transport-Security").value, "max-age=63072000; includeSubDomains");
+});
+
+test("the policy refuses a source that is not an exact HTTPS origin", () => {
+  for (const source of ["https://*", "https://a.example.com;sandbox", "'unsafe-eval'", "https://a.example.com/x"])
+    assert.throws(() => securityHeaders({ network: { "connect-src": [source] } }), /not an exact HTTPS origin/, source);
+  assert.doesNotThrow(() => securityHeaders({ network: { "connect-src": ["https://api.example.com:8443"] } }));
 });
 
 test("a profile's redirects reach every host in its own form", () => {
@@ -67,13 +128,20 @@ test("a profile's redirects reach every host in its own form", () => {
     { source: "/services/sewing/:rest*", destination: "/sartoria", permanent: true },
     { source: "/old", destination: "/#services", permanent: true },
   ]);
+  // The default language's prefixed addresses move to the unprefixed ones.
+  const prefix = `/${languages.languages[0].path}`;
+  const languageMoves = [
+    { source: prefix, destination: "/", type: 301 },
+    { source: `${prefix}/:path*`, destination: "/:path*", type: 301 },
+  ];
   const { hosting } = firebaseConfig("example-site", redirects);
   assert.deepEqual(hosting.redirects, [
     { source: "/services/sewing", destination: "/sartoria", type: 301 },
     { source: "/services/sewing/**", destination: "/sartoria", type: 301 },
     { source: "/old", destination: "/#services", type: 301 },
+    ...languageMoves,
   ]);
-  assert.deepEqual(firebaseConfig("example-site").hosting.redirects, []);
+  assert.deepEqual(firebaseConfig("example-site").hosting.redirects, languageMoves);
 });
 
 test("a redirect whose destination is itself redirected is refused", () => {
@@ -144,6 +212,12 @@ test("a static export keeps only what the site publishes", async () => {
       "demo/logo.png": "",
       "gone.html": off,
       "gone/__next._full.txt": "",
+      // A language without the blog: its pages and their folders go.
+      "it/blogs.html": off,
+      "it/blogs/__next._tree.txt": "",
+      "it/blogs/tag/ios.html": off,
+      "it/blogs/tag/ios/__next._tree.txt": "",
+      "it.html": "<p>casa</p>",
       "404.html": "<title>Page Not Found</title>",
       "index.html": "<p>home</p>",
     };
@@ -153,17 +227,10 @@ test("a static export keeps only what the site publishes", async () => {
     }
     removeUnpublished(out);
     const left = fs.readdirSync(out, { recursive: true }).map((p) => String(p).replaceAll("\\", "/")).sort();
-    assert.deepEqual(left, ["404.html", "blogs", "blogs/kept.html", "demo", "demo/logo.png", "index.html"]);
+    assert.deepEqual(left, ["404.html", "blogs", "blogs/kept.html", "demo", "demo/logo.png", "index.html", "it.html"]);
   } finally {
     fs.rmSync(out, { recursive: true, force: true });
   }
-});
-
-test("Cloudflare caches Next's hashed build output for good", () => {
-  assert.equal(
-    cloudflareAssetHeaders(),
-    "/_next/static/*\n  Cache-Control: public, max-age=31536000, immutable\n",
-  );
 });
 
 test("optimised images keep Next's caching on Cloudflare", async () => {
@@ -185,4 +252,50 @@ test("optimised images keep Next's caching on Cloudflare", async () => {
   // Errors and every other address pass through untouched.
   assert.equal(withImageCaching(image, new Response("bad", { status: 400 })).headers.get("Cache-Control"), null);
   assert.equal(withImageCaching("https://example.com/about", new Response("page")).headers.get("Cache-Control"), null);
+});
+
+test("unprefixed addresses are the default language's, its prefixed ones redirect", () => {
+  const manifest = { languages: [{ path: "it" }, { path: "en" }, { path: "zh-tw" }] };
+  const { afterFiles } = languageRewrites(manifest);
+  assert.deepEqual(afterFiles[0], { source: "/", destination: "/it" });
+  const pattern = new RegExp(`^/${afterFiles[1].source.slice("/:path(".length, -1)}$`);
+  for (const address of ["/products", "/blogs/x", "/english", "/zh"])
+    assert.ok(pattern.test(address), `${address} is the default language's`);
+  for (const address of ["/en", "/en/products", "/zh-tw/x"])
+    assert.ok(!pattern.test(address), `${address} has its own language`);
+  assert.equal(afterFiles[1].destination, "/it/:path");
+  assert.deepEqual(languageRedirects(manifest), [
+    { source: "/it", destination: "/", permanent: true },
+    { source: "/it/:path*", destination: "/:path*", permanent: true },
+  ]);
+  // One language: everything is the default language's.
+  assert.equal(languageRewrites({ languages: [{ path: "en" }] }).afterFiles[1].source, "/:path(.*)");
+});
+
+test("a static export moves the default language's pages to the root", async () => {
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "folio-export-"));
+  try {
+    const write = (relative, text = relative) => {
+      fs.mkdirSync(path.dirname(path.join(out, relative)), { recursive: true });
+      fs.writeFileSync(path.join(out, relative), text);
+    };
+    for (const file of ["en.html", "en.txt", "en/products.html", "en/products/__next.x.txt", "it.html", "it/products.html", "404.html", "sitemap.xml"])
+      write(file);
+    promoteDefaultLanguage(out, "en");
+    const files = fs
+      .readdirSync(out, { recursive: true })
+      .map((file) => String(file).split(path.sep).join("/"))
+      .filter((file) => fs.statSync(path.join(out, file)).isFile())
+      .sort();
+    assert.deepEqual(files, ["404.html", "index.html", "index.txt", "it.html", "it/products.html", "products.html", "products/__next.x.txt", "sitemap.xml"]);
+    assert.equal(fs.readFileSync(path.join(out, "index.html"), "utf8"), "en.html");
+    // A page never replaces a file that is already there.
+    write("en/sitemap.xml");
+    assert.throws(() => promoteDefaultLanguage(out, "en"), /already has sitemap\.xml/);
+  } finally {
+    fs.rmSync(out, { recursive: true, force: true });
+  }
 });

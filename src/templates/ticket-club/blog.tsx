@@ -5,7 +5,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import type { BlogPostSummary } from "@/blog/types";
-import type { TemplateContext } from "@/core/contracts";
+import type { TemplateContext } from "@/extension";
 import { tagHref } from "@/blog/taxonomy.mjs";
 import { CARD_C, DIAMOND, HOLES } from "./geometry";
 import { clubLabels, editionPathOf, letterOf, type ClubLabels } from "./data";

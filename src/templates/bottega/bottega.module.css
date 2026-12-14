@@ -169,6 +169,9 @@
 .italic {
   font-style: italic;
 }
+.together {
+  white-space: nowrap;
+}
 
 .sectionTitle {
   font-family: var(--serif);
@@ -396,6 +399,13 @@
     display: none;
   }
 }
+/* Without JavaScript the button could not open anything; the page's own
+   links and the footer navigation remain. */
+@media (scripting: none) {
+  .menuButton {
+    display: none;
+  }
+}
 
 /* ---- hero ---- */
 .hero {
@@ -504,16 +514,24 @@
 }
 
 /* ---- sections ---- */
+/* A grey band spans the page; the column inside it (.bandInner) carries the
+   same side padding as a .block, so both start on one line at every width,
+   also once the container stops growing and centres. A section scrolled to
+   lands 1rem below the fixed header, which html's scroll-padding already
+   clears (host.css). */
 .band {
-  scroll-margin-top: 6rem;
+  scroll-margin-top: 1rem;
   border-top: 1px solid rgb(0 0 0 / 0.1);
   background-color: var(--neutral-50);
-  padding: 3.5rem 1.25rem;
+  padding-block: 3.5rem;
 }
 .block {
-  scroll-margin-top: 6rem;
+  scroll-margin-top: 1rem;
   border-top: 1px solid rgb(0 0 0 / 0.1);
   padding: 3.5rem 1.25rem;
+}
+.bandInner {
+  padding-inline: 1.25rem;
 }
 @media (min-width: 48rem) {
   .band {
@@ -523,7 +541,7 @@
     padding: 5rem 2.5rem;
   }
   .bandInner {
-    padding-inline: 1.25rem;
+    padding-inline: 2.5rem;
   }
 }
 .helpIntro {
@@ -780,10 +798,11 @@
   font-weight: 600;
 }
 /* Open-now line: a filled green dot while open, a hollow ring otherwise. */
+/* The dot sits on the first line when the status wraps to two. */
 .status {
   margin-top: 0.75rem;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
   font-size: 1.125rem;
   line-height: 1.75rem;
@@ -791,6 +810,7 @@
 }
 .statusOpen,
 .statusClosed {
+  margin-top: 0.5rem;
   width: 0.75rem;
   height: 0.75rem;
   flex-shrink: 0;
@@ -828,6 +848,7 @@
 
 /* ---- contact ---- */
 .contact {
+  padding-inline: 1.25rem;
   text-align: center;
 }
 .contactText {
@@ -1264,17 +1285,21 @@
 }
 
 /* services page */
+/* Like .band: the column carries the side padding, matching .pageSection. */
 .how {
   border-bottom: 1px solid rgb(0 0 0 / 0.1);
   background-color: var(--neutral-50);
-  padding: 3.5rem 1.5rem;
+  padding-block: 3.5rem;
+}
+.howInner {
+  padding-inline: 1.5rem;
 }
 @media (min-width: 48rem) {
   .how {
     padding-block: 5rem;
   }
   .howInner {
-    padding-inline: 1rem;
+    padding-inline: 2.5rem;
   }
 }
 .steps {
@@ -1677,11 +1702,13 @@
 .prose :where(h2, h3) {
   scroll-margin-top: 2rem;
 }
+/* The anchor has no underline, so its grey keeps 3:1 against the heading
+   (and 4.5:1 against the page) where touch screens always show it. */
 .prose :global(.heading-anchor) {
   margin-left: 0.4em;
   font-weight: 400;
   text-decoration-line: none;
-  color: color-mix(in oklab, var(--fg) 70%, transparent);
+  color: color-mix(in srgb, var(--fg) 56%, var(--bg));
   opacity: 0;
 }
 .prose :is(h2, h3):hover > :global(.heading-anchor),

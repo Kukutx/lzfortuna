@@ -22,6 +22,7 @@ export type HeadProps = {
   /** the brand links home (on every page but the line itself) */
   home?: boolean;
 };
+type PhoneHeadProps = HeadProps & { /** set inside PageHead's own header element */ nested?: boolean };
 
 const line = (p: T4, text: string) => (
   <div className={`${s.line} ${mono.className} ${s.w500}`}
@@ -31,7 +32,7 @@ const line = (p: T4, text: string) => (
 function EditionLink({ p, cls, style }: { p: HeadProps; cls: string; style?: CSSProperties }) {
   if (!p.editionHref) return null;
   return (
-    <Link className={`${s.edition} ${cls}`} style={style} href={p.editionHref}
+    <Link className={`${s.edition} ${cls}`} style={style} href={p.editionHref} prefetch={p.open ? undefined : false}
       aria-label={p.open && p.closeLabel ? `${p.edition} — ${p.closeLabel}` : undefined}>
       <span>{p.edition}</span>{p.open ? <CrossIcon color="rgb(255,194,158)" /> : <ArrowNE color="rgb(255,194,158)" />}
     </Link>
@@ -63,7 +64,8 @@ export function DeskHead(p: HeadProps) {
 }
 
 /** The header as a row of its own (phones). */
-export function PhoneHead(p: HeadProps) {
+export function PhoneHead({ nested, ...p }: PhoneHeadProps) {
+  const Tag = nested ? "div" : "header";
   const inner = (
     <>
       <Asterisk size={24} color="rgb(244,190,154)" w={1.2} />
@@ -71,21 +73,22 @@ export function PhoneHead(p: HeadProps) {
     </>
   );
   return (
-    <header className={`${s.phoneHead} ${mono.className}`}>
+    <Tag className={`${s.phoneHead} ${mono.className}`}>
       {p.home ? <Link href="/" className={s.brand}>{inner}</Link> : <span className={s.brand}>{inner}</span>}
       <EditionLink p={p} cls="" />
-    </header>
+    </Tag>
   );
 }
 
-/** Both headers for a page off the stage: the desk one on a header-high strip of the stage. */
+/** Both headers for a page off the stage (one header element): the desk one on a header-high strip of the
+ *  stage. */
 export function PageHead(p: HeadProps) {
   return (
-    <>
-      <PhoneHead {...p} />
+    <header>
+      <PhoneHead {...p} nested />
       <div className={s.edHead}>
         <div className={s.edHeadStage}><DeskHead {...p} /></div>
       </div>
-    </>
+    </header>
   );
 }

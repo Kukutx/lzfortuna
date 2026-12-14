@@ -103,6 +103,27 @@
             "maxLength": 40,
             "default": "dark"
           },
+          "theme": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "default": "switch to {theme} theme",
+            "description": "The theme switch's name for assistive technology; {theme} is the word it shows (light or dark)."
+          },
+          "still": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "default": "still",
+            "description": "The pause switch in the home page's navigation: pressed, the koi hold still (they still come for food)."
+          },
+          "stillName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "default": "hold the koi still",
+            "description": "The pause switch's name for assistive technology; it must contain the shown word (still)."
+          },
           "greeting": {
             "type": "string",
             "minLength": 1,
@@ -114,7 +135,15 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 80,
-            "default": "Koi pond"
+            "default": "Feed the koi",
+            "description": "The name of the pond, a control: pressing it drops food."
+          },
+          "stats": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "default": "{fish} koi, {food} pellets in the water",
+            "description": "What the corner counter says to assistive technology; {fish} and {food} are its two numbers."
           },
           "minutes": {
             "type": "string",

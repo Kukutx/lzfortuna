@@ -41,7 +41,7 @@ See [TEMPLATES.md](TEMPLATES.md) for the CLI and publication contract.
 
 Refract consumes FolioWeave's published profile through `TemplateContext`.
 Identity, introduction, biography, projects, contact links and writing settings
-remain in `portfolio.json`; media remains in `content/assets/portfolio/` and
+remain in `site.json`; media remains in `content/assets/portfolio/` and
 articles remain in `content/blogs/`. You do not maintain a second personal-data
 module copied from the original project.
 
@@ -60,7 +60,7 @@ module copied from the original project.
 The homepage adapts those fields to Refract's scene and editorial sections.
 Classic-only objects are not required to appear in Refract, and a Refract
 profile may leave `photography`, `footerBook` and `interlude` out of
-`portfolio.json` altogether. The same core owns
+`site.json` altogether. The same core owns
 `/blogs`, article routes and tag routes for every template, and Refract supplies
 matching blog views. Metadata, sitemap generation, Markdown rendering and stable
 article identity continue to use the common publication pipeline.
@@ -76,7 +76,7 @@ data remains available when switching back to Classic.
 
 ## Template settings
 
-Refract-specific settings live in `portfolio.json > template.settings` under the
+Refract-specific settings live in `site.json > template.settings` under the
 selected id. Both styles accept the same option schema. For example, save this as
 `refract-options.json`:
 
@@ -117,7 +117,7 @@ supplying an empty string. These settings are public and must not contain secret
 | `researchFigures`                | Figure overrides keyed by project id; each has `source`, `width`, `height`, optional `animatedSource` and optional `caption`                                               |
 | `fracturedGlass`                 | Glass shards in the tools stage; enabled by default                                                                                                                        |
 | `continentalDrift`               | Each project chapter opens the continents of the region it faces as its copy arrives; `"first"` limits it to the first, `false` disables it                                |
-| `labels`                         | Replacements for individual interface labels, keyed as in `src/components/refract/copy.ts`                                                                                 |
+| `labels`                         | Replacements for individual interface labels, keyed as in `src/templates/_refract/copy.ts`                                                                                 |
 
 Interface wording follows `site.identity.locale`: English by default and Chinese
 for `zh-*` profiles. `labels` overrides single entries in any language, for
@@ -192,11 +192,11 @@ later chapter, and reduced motion or a paused scene disables it.
 
 The manifests and six view entries live in `src/templates/refract-light/` and
 `src/templates/refract-dark/`. Shared home views, profile adaptation, CSS and scene
-code live under `src/components/refract/`. Its stylesheet is a stack of ordered
+code live under `src/templates/_refract/`. Its stylesheet is a stack of ordered
 layers in `styles/`, imported by `styles.css`; a later layer refines the earlier
 ones, so add a rule to the layer that owns the component's current behaviour
 instead of appending a new override at the end. Shared blog views and their CSS Module
-live in `src/components/refract-blog/`. Neither template imports the other.
+live in `src/templates/_refract/blog/`. Neither template imports the other.
 
 The globe is a Canvas2D scene with reusable geometry. Its progressive transitions,
 chapter timeline and mobile reading stages belong to the homepage. Blog routes
@@ -205,6 +205,17 @@ must not load the homepage renderer merely to reuse a header or palette.
 Keep the scene's lifecycle explicit: stop continuous work while hidden or paused,
 respect reduced motion, release listeners and rendering resources on unmount,
 and preserve readable content if JavaScript or scene initialization fails.
+
+The hero name, tagline, header and intro links are rendered on the server and
+visible from the first paint. Their entrance is CSS keyframes in
+`styles/intro.css` that start at once, are skipped under reduced motion and
+without JavaScript, and that `useOpening` only reports as finished. Do not gate
+them on hydration, the workers or the scene: the tagline is the page's largest
+contentful paint. Research figures carry `sizes` for their column and load as
+their chapter approaches. The scene's surface colour changes on every scroll
+frame, so `--scene-background` is registered as non-inherited (`styles/base.css`)
+and written on the few elements that paint it; an inherited variable changing
+on an ancestor would restyle the whole page each frame.
 Changing a palette must not change geometry or interaction timing independently
 between the two styles.
 
@@ -283,7 +294,7 @@ This runs the template and scene contract tests, then builds and checks both
 styles in isolated demo fixtures under `.generated/`. It validates template
 selection, blog routes, responsive layouts, article navigation, worker and
 main-thread drawing, timeline seeking, pause controls, mobile-menu dismissal and
-live reduced-motion changes. It does so without rewriting the real `portfolio.json`
+live reduced-motion changes. It does so without rewriting the real `site.json`
 or copying private author media. By default, the browser suite cleans up the
 fixture it creates.
 

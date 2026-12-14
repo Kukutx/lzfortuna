@@ -10,11 +10,19 @@ import path from "node:path";
 import process from "node:process";
 import { chromium } from "playwright-core";
 import sharp from "sharp";
-import { implementationRoot as root, loadCatalog } from "../src/core/extensions.mjs";
+import {
+  implementationRoot as root,
+  loadCatalog,
+} from "../src/core/extensions.mjs";
 import { resolveChromePath } from "../qa/chrome.mjs";
+import { installServiceFixtures } from "../qa/service-fixtures.mjs";
 import { startPreview } from "./template-preview.mjs";
+import { DEMO_PROFILE } from "../src/core/profile-files.mjs";
 
 const wanted = process.argv.slice(2);
+const demoProfile = JSON.parse(
+  await fs.readFile(path.join(root, DEMO_PROFILE), "utf8"),
+);
 const templates = loadCatalog(root).templates.filter(
   (template) => !wanted.length || wanted.includes(template.id),
 );
@@ -39,6 +47,10 @@ try {
         deviceScaleFactor: 1,
         reducedMotion: "reduce",
       });
+      // A fixed daytime clock and the weather fixture keep the pictures
+      // reproducible and independent of the network and the time of capture.
+      await page.clock.setFixedTime(new Date("2026-06-15T18:30:00Z"));
+      await installServiceFixtures(page, demoProfile, preview.url);
       await page.goto(preview.url, { waitUntil: "networkidle" });
       await page.evaluate(() => document.fonts.ready);
       // Development badges and floating plugins are not part of a template.

@@ -17,21 +17,27 @@ export default function CommentsPreview() {
   const [login, setLogin] = useState<"optional" | "disabled">("disabled");
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
+      const query = new URL(location.href).searchParams;
       setOrigin(location.origin);
-      setLogin(
-        new URL(location.href).searchParams.get("login") === "optional"
-          ? "optional"
-          : "disabled",
-      );
+      setLogin(query.get("login") === "optional" ? "optional" : "disabled");
+      setLoading(query.get("loading") === "manual" ? "manual" : "viewport");
     });
     return () => cancelAnimationFrame(frame);
   }, []);
-  function changeLogin(value: "optional" | "disabled") {
+  // Settings a same-tab sign-in must survive are kept in the address.
+  function remember(name: string, value: string | null) {
     const url = new URL(location.href);
-    if (value === "optional") url.searchParams.set("login", value);
-    else url.searchParams.delete("login");
+    if (value) url.searchParams.set(name, value);
+    else url.searchParams.delete(name);
     history.replaceState(history.state, "", url.href);
+  }
+  function changeLogin(value: "optional" | "disabled") {
+    remember("login", value === "optional" ? value : null);
     setLogin(value);
+  }
+  function changeLoading(value: "manual" | "viewport") {
+    remember("loading", value === "manual" ? value : null);
+    setLoading(value);
   }
   return (
     <main className="preview" data-theme={theme}>
@@ -97,7 +103,7 @@ export default function CommentsPreview() {
             <select
               value={loading}
               onChange={(event) =>
-                setLoading(event.target.value as typeof loading)
+                changeLoading(event.target.value as typeof loading)
               }
             >
               <option value="viewport">进入视野加载</option>

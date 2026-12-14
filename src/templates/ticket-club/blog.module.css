@@ -50,7 +50,7 @@
 }
 .tags {
   flex-wrap: wrap;
-  row-gap: 8px;
+  row-gap: 14px;
   margin-top: 18px;
   font-size: 12px;
   white-space: normal;
@@ -274,16 +274,19 @@
   line-height: 1.2;
   color: rgb(88, 85, 72);
 }
+/* each tag is padded to a 25 px target; the rows touch, the first sits where it did */
 .postTags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 12px;
-  margin-top: 14px;
+  gap: 0 12px;
+  margin-top: 8px;
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: 1px;
 }
 .postTags a {
+  display: inline-block;
+  padding: 6px 0;
   color: rgb(165, 48, 78);
 }
 .postTags a:hover {
@@ -315,10 +318,18 @@
   font-size: 19px;
   font-weight: 600;
 }
+/* the section link: quieter than the text, still 4.7:1 on the paper (it was 2.1:1 at half opacity), and
+   a 24 px wide target */
 .body :global(.heading-anchor) {
-  margin-left: 6px;
-  color: rgb(88, 85, 72);
-  opacity: 0.5;
+  display: inline-block;
+  min-width: 24px;
+  margin-left: 4px;
+  text-align: center;
+  color: rgb(108, 104, 90);
+  text-decoration: none;
+}
+.body :global(.heading-anchor:hover) {
+  text-decoration: underline;
 }
 .body :global(a) {
   color: rgb(165, 48, 78);
@@ -350,9 +361,12 @@
   font-family: var(--tc-mono), monospace;
   font-size: 0.8em;
 }
+/* code wraps on the sheet instead of scrolling sideways inside it: a sideways scroller would need its own
+   tab stop to be read from the keyboard, and the paper has no room to spare on a phone */
 .body :global(pre) {
-  overflow-x: auto;
   padding: 14px 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   background: rgb(20, 22, 19);
   color: rgb(204, 245, 236);
   line-height: 1.55;
@@ -395,11 +409,6 @@
   display: grid;
   place-items: center;
   padding-top: 24px;
-}
-.lostText {
-  margin-top: 36px;
-  font-size: 12px;
-  text-align: center;
 }
 
 @media (max-width: 759.98px), (max-aspect-ratio: 100/105) {

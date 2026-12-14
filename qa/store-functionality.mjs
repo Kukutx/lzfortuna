@@ -11,9 +11,9 @@ import { qaTemplate } from "./template.mjs";
 // pages, a 404 that leads back, and a small-screen menu that works.
 const base = process.env.BASE_URL || "http://127.0.0.1:4181";
 const chrome = resolveChromePath();
-const portfolio = loadQaProfile();
-const template = qaTemplate(portfolio);
-const store = portfolio.store;
+const profile = loadQaProfile();
+const template = qaTemplate(profile);
+const store = profile.store;
 const contact = store.contact ?? {};
 const results = [];
 
@@ -138,7 +138,7 @@ const browser = await chromium.launch({
 });
 try {
   const desktop = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-  await installServiceFixtures(desktop, portfolio, base);
+  await installServiceFixtures(desktop, profile, base);
   const page = await desktop.newPage();
   const problems = watch(page);
   const response = await page.goto(base, { waitUntil: "networkidle" });
@@ -148,11 +148,11 @@ try {
     assert(response?.status() === 200, `status ${response?.status()}`);
     const heading = plain(await page.locator("h1").first().textContent());
     assert(
-      heading.includes(plain(portfolio.site.identity.name)),
+      heading.includes(plain(profile.site.identity.name)),
       `the main heading reads "${heading}"`,
     );
     const body = plain(await page.locator("main").textContent());
-    for (const text of [store.tagline, ...(portfolio.hero.summary ?? []).map((part) => part.text)])
+    for (const text of [store.tagline, ...(profile.hero.summary ?? []).map((part) => part.text)])
       if (text) assert(body.includes(plain(text)), `missing "${text}"`);
     return { heading };
   });
@@ -305,7 +305,7 @@ try {
   await desktop.close();
 
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  await installServiceFixtures(phone, portfolio, base);
+  await installServiceFixtures(phone, profile, base);
   const mobile = await phone.newPage();
   const mobileProblems = watch(mobile);
   await mobile.goto(base, { waitUntil: "networkidle" });

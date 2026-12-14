@@ -34,7 +34,9 @@ jobs:
         uses: ./.github/actions/prepare
       - name: Check pull-request patch whitespace
         if: github.event_name == 'pull_request'
-        run: git diff --check origin/${{ github.base_ref }} HEAD --
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git diff --check "origin/$BASE_REF" HEAD --
       - name: Documentation-only fast path
         if: steps.impact.outputs.full == 'false'
         run: echo "Documentation-only change; skipping dependency, build, browser, and runtime work."
@@ -151,7 +153,9 @@ jobs:
           browsers: chromium
       - name: Verify Refract scene and template
         if: steps.impact.outputs.full != 'false'
-        run: npm run qa:refract -- --style=${{ matrix.style }}
+        env:
+          STYLE: ${{ matrix.style }}
+        run: npm run qa:refract -- "--style=$STYLE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() && steps.impact.outputs.full != 'false'
         with:
@@ -160,12 +164,33 @@ jobs:
             qa/*-report.json
             qa/screens/
 
+  # Every template in the catalog, not only the one the profile selects, is
+  # built for production with the demo profile and checked in a browser.
+  templates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - id: impact
+        uses: ./.github/actions/prepare
+        with:
+          browsers: chromium
+      - run: npm run qa:templates
+        if: steps.impact.outputs.full != 'false'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure() && steps.impact.outputs.full != 'false'
+        with:
+          name: templates-failure
+          path: |
+            qa/template-smoke-report.json
+            qa/screens/template-smoke/
+
   # The required check. It passes only when every suite above did, so branch
   # protection keeps one name while the suites stay independent.
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [check, site, fixtures, extensions, browsers, refract-templates]
+    needs: [check, site, fixtures, extensions, browsers, refract-templates, templates]
     if: always()
     steps:
       - name: Require every suite
@@ -189,8 +214,11 @@ jobs:
         run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
       - name: Fetch pull-request base
         if: github.base_ref && github.base_ref != 'main'
-        run: git fetch --no-tags --depth=1 origin +refs/heads/${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git fetch --no-tags --depth=1 origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: npm

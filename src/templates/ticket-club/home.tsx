@@ -1,4 +1,4 @@
-import type { TemplateModule } from "@/core/contracts";
+import type { TemplateModule } from "@/extension";
 import { buildClub } from "./data";
 import { TicketClub } from "./club";
 

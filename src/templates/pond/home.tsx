@@ -1,4 +1,4 @@
-import type { TemplateModule } from "@/core/contracts";
+import type { TemplateModule } from "@/extension";
 import { buildPond } from "./data";
 import { PondHome } from "./pond-home";
 

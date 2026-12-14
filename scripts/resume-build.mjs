@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import {
   RESUME_FONT_STACK,
   RESUME_LOCK,
@@ -14,6 +14,8 @@ import {
   resumeLockFor,
   sha256,
 } from "./resume-core.mjs";
+import { isEntry } from "./entry.mjs";
+import { PROFILE_FILE } from "../src/core/profile-files.mjs";
 
 const projectRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -187,12 +189,26 @@ async function withBuildLock(root, run) {
       break;
     } catch (error) {
       if (error.code !== "EEXIST") throw error;
-      const owner = Number(await fs.readFile(lock, "utf8").catch(() => ""));
+      const text = await fs.readFile(lock, "utf8").catch(() => "");
+      const owner = Number(text);
       if (owner && owner !== process.pid && isRunning(owner))
         throw new Error(
           `Another resume build is running (pid ${owner}). Wait for it to finish.`,
         );
-      await fs.rm(lock, { force: true });
+      // Move the stale lock aside before removing it: if another build took
+      // it over in the meantime, the lock moved is not the one read, and that
+      // build's lock is put back instead of deleted.
+      const aside = `${lock}.stale-${process.pid}`;
+      if (
+        await fs.rename(lock, aside).then(
+          () => true,
+          () => false,
+        )
+      ) {
+        if ((await fs.readFile(aside, "utf8").catch(() => "")) !== text)
+          await fs.link(aside, lock).catch(() => {});
+        await fs.rm(aside, { force: true });
+      }
     }
   }
   try {
@@ -214,6 +230,7 @@ async function replaceFiles(root, files) {
   await fs.rm(staging, { recursive: true, force: true });
   await fs.mkdir(staging, { recursive: true });
   const replaced = [];
+  let keepStaging = false;
   try {
     for (const [index, [, contents]] of files.entries())
       await fs.writeFile(path.join(staging, `next-${index}`), contents);
@@ -231,13 +248,24 @@ async function replaceFiles(root, files) {
       await fs.rename(path.join(staging, `next-${index}`), target);
     }
   } catch (error) {
+    const lost = [];
     for (const { target, previous, existed } of replaced.toReversed()) {
       await fs.rm(target, { force: true }).catch(() => {});
-      if (existed) await fs.rename(previous, target).catch(() => {});
+      if (existed)
+        await fs.rename(previous, target).catch(() => lost.push(target));
+    }
+    // Keep the staging folder when a previous output could not be put back:
+    // it is the only copy left.
+    if (lost.length) {
+      keepStaging = true;
+      throw new Error(
+        `Resume outputs could not be restored (${lost.join(", ")}); their previous versions are in ${staging}. Put them back before building again.`,
+        { cause: error },
+      );
     }
     throw error;
   } finally {
-    await fs.rm(staging, { recursive: true, force: true });
+    if (!keepStaging) await fs.rm(staging, { recursive: true, force: true });
   }
 }
 
@@ -258,7 +286,7 @@ export async function buildResume(
       `No ${RESUME_SOURCE}. Copy content/resume/resume.example.json to start one.`,
     );
   const config = JSON.parse(
-    await fs.readFile(path.join(root, "portfolio.json"), "utf8"),
+    await fs.readFile(path.join(root, PROFILE_FILE), "utf8"),
   );
   const targets = resolveResumeTargets(root, config);
   return withBuildLock(root, async () => {
@@ -304,10 +332,7 @@ export async function buildResume(
   });
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
-) {
+if (isEntry(import.meta)) {
   const { status, targets, outputs, fill } = await buildResume(projectRoot, {
     force: process.argv.includes("--force"),
     adopt: process.argv.includes("--adopt"),

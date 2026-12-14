@@ -1,4 +1,4 @@
-import type { TemplateModule } from "@/core/contracts";
+import type { TemplateModule } from "@/extension";
 import { stackLabels } from "./data";
 import { PostRows, Shell, Tags } from "./blog";
 import s from "./stack.module.css";

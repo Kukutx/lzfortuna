@@ -16,7 +16,7 @@ export type PocketPrint = {
 
 const A = "/templates/stack/pocket/";
 
-export const STAGE = { w: 440, h: 292 };
+export { STAGE } from "./stage";
 export const POCKET = { x: 29.5, y: 99, w: 380, h: 181.5 };
 /** The perforated edge: holes of radius r whose centres sit `inset` px inside the edge, from x0 / y0 every dx / dy. */
 export const PERF = { r: 9.3, inset: 1.7, x0: 24, dx: 33.8, nx: 11, y0: 21.5, dy: 34.5, ny: 5 };

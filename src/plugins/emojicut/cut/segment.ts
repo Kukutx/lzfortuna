@@ -39,12 +39,12 @@ export const RULES = {
 const STEP = 1 << 18;
 
 /** White paper or transparency. */
-export function isBackground(r: number, g: number, b: number, a: number) {
+function isBackground(r: number, g: number, b: number, a: number) {
   return a < 20 || (r > 240 && g > 240 && b > 240);
 }
 
 /** Sets mask to 1 for ink and 0 for background, for rows [from, to). */
-export function markInk(
+function markInk(
   { width, data }: Pixels,
   mask: Uint8Array,
   from: number,
@@ -78,7 +78,7 @@ class IndexStack {
  * a sticker, in raster order of their first pixel. Consumes `mask`: visited
  * ink is marked 2.
  */
-export function* findComponents(
+function* findComponents(
   mask: Uint8Array,
   width: number,
   height: number,

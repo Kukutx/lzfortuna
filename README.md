@@ -2,9 +2,9 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Node.js 24](https://img.shields.io/badge/node-24.x-339933.svg) ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000.svg) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg)
 
-A **Next.js 16 portfolio framework** with selectable templates, shared plugins, and a content workflow for personal websites.
+A **Next.js 16 website framework for individuals and small businesses**: selectable templates, shared plugins, a validated content pipeline and deployment.
 
-FolioWeave brings several site designs into one application: the Classic and Refract portfolios, the one-page Stack, Pond and Ticket Club, and Bottega for a small shop. Choose a template through the CLI, keep your profile and Markdown articles, and enable plugins such as music, comments or the work badge independently. Layout, motion, content publication, and extension contracts live in the reusable code; personal information and media stay in the authoring layer.
+FolioWeave brings several site designs into one application: the Classic and Refract portfolios, the one-page Stack, Pond and Ticket Club, Bottega for a small shop, Tavola for a restaurant, Atelier for a studio that works by appointment and Locanda for a B&B or guesthouse. A design is a template, a feature is a plugin a site turns on, and content stays apart from code; new kinds of site and new features are added as extensions. [docs/ROADMAP.md](docs/ROADMAP.md) has the current state and what comes next. Choose a template through the CLI, keep your profile and Markdown articles, and enable plugins such as music, comments or the work badge independently. Layout, motion, content publication, and extension contracts live in the reusable code; personal information and media stay in the authoring layer.
 
 ## Templates
 
@@ -17,6 +17,9 @@ FolioWeave brings several site designs into one application: the Classic and Ref
 | Pond          | `pond`          | One screen over an ASCII koi pond with a short intro, links and a light/dark switch                | `npm run preview:template -- pond`                       |
 | Ticket Club   | `ticket-club`   | Links hang as tickets on a washing line; tear one off to copy it, and open a sealed letter         | `npm run preview:template -- ticket-club`                |
 | Bottega       | `bottega`       | A small local shop: one-tap WhatsApp and call, locations, products and a services price list       | `npm run preview:template -- bottega`                    |
+| Tavola        | `tavola`        | A restaurant or café: the menu with prices and EU allergens, open-now status, hours and booking    | `npm run preview:template -- tavola`                     |
+| Atelier       | `atelier`       | A salon or studio by appointment: services and prices, the team, questions, hours and booking      | `npm run preview:template -- atelier`                    |
+| Locanda       | `locanda`       | A B&B, guesthouse or small hotel: rooms with prices, amenities, arrival times, nearby places, CIN  | `npm run preview:template -- locanda`                    |
 
 **In production:** [kukutx.vercel.app](https://kukutx.vercel.app) is the author's own portfolio, built with Classic from this repository's `personal` branch. The demos above use placeholder content; that site shows the template carrying real work.
 
@@ -52,13 +55,13 @@ For the guided five-minute path, read [docs/QUICKSTART.md](docs/QUICKSTART.md).
 Normal personalization uses three places, plus an optional resume source:
 
 ```text
-portfolio.json
+site.json
 content/assets/portfolio/
 content/blogs/
 content/resume/            optional
 ```
 
-`portfolio.json` owns identity, location, links, Hero/About copy, projects, photography order, resume, Blog presentation, SEO, and feature switches.
+`site.json` owns identity, location, links, Hero/About copy, projects, photography order, resume, Blog presentation, SEO, and feature switches.
 
 `content/assets/portfolio/` owns original author media. Browser URLs remain `/portfolio/...`.
 
@@ -66,14 +69,14 @@ content/resume/            optional
 
 `content/resume/resume.json`, when present, is the single source for the resume PDF and the printer preview; `npm run resume:build` renders both.
 
-Do **not** edit `public/portfolio/`, `src/portfolio/*.generated.*`, or `src/blog/posts.generated.ts`. They are validated publication output and are replaced by the content pipeline.
+Do **not** edit `public/portfolio/`, `src/site/*.generated.*`, or `src/blog/posts.generated.ts`. They are validated publication output and are replaced by the content pipeline.
 
 While `npm run dev` is running, valid changes to profile content, assets, Markdown, schema, custom-blog metadata, and the route registry are rebuilt automatically. Invalid content leaves the last valid generated output in place and prints the validation error.
 
 ## Highlights
 
-- Seven CLI-selectable templates sharing one profile schema and publication pipeline; a template may bring its own pages and 404 view, published only when their data exists
-- Independent plugins configured through the CLI: music, comments, the EmojiCut sticker page, a tool launcher and a 3D work badge; a plugin may add a page under `/tools`
+- Ten CLI-selectable templates sharing one profile schema and publication pipeline; a template may bring its own pages and 404 view, published only when their data exists
+- Independent plugins configured through the CLI: music, comments, the EmojiCut sticker page, a tool launcher and a 3D work badge; for businesses, cookie consent, privacy-friendly analytics, a contact form, booking requests, a map and a notice bar; a plugin may add a page under `/tools`
 - Responsive portfolio for desktop, tablet, and mobile
 - Data-driven projects, photography, About content, resume, links, and feature switches
 - One-source resume: a JSON file rendered to the printer preview and a tagged PDF whose text extracts in reading order, with an optional Word copy to download
@@ -98,11 +101,11 @@ Put source artwork under:
 content/assets/portfolio/projects/my-app/
 ```
 
-then add the project to `portfolio.json > projects`. Image dimensions are measured automatically. Projects support single images, carousels, mobile art direction, actions, badges, and an optional editorial story.
+then add the project to `site.json > projects`. Image dimensions are measured automatically. Projects support single images, carousels, mobile art direction, actions, badges, and an optional editorial story.
 
 ### Photography
 
-Add originals under `content/assets/portfolio/photography/` and reference them in `portfolio.json > photography.images`.
+Add originals under `content/assets/portfolio/photography/` and reference them in `site.json > photography.images`.
 
 ### Blog
 
@@ -127,7 +130,7 @@ It becomes `/blogs/my-post`. The Blog index appears automatically when at least 
 
 ### Resume
 
-Point `portfolio.json > site.resume` at two files under `/portfolio/resume/`, copy `content/resume/resume.example.json` to `content/resume/resume.json`, edit it, and run:
+Point `site.json > site.resume` at two files under `/portfolio/resume/`, copy `content/resume/resume.example.json` to `content/resume/resume.json`, edit it, and run:
 
 ```bash
 npm run resume:build
@@ -151,26 +154,24 @@ Reusable core
   src/content/
   src/hooks/
   src/lib/
-  src/portfolio/
+  src/site/
   src/styles/
 
-Demo / examples
-  src/demo/
-  thin filesystem route entries under src/app/(demo)/
+Example profile
+  governance/demo-site.json
+  public/assets/showcase/ (drawn by scripts/demo-art.mjs)
 
 Author inputs
-  portfolio.json
+  site.json
   content/assets/portfolio/
   content/blogs/
   content/resume/
 
 Generated publication
   public/portfolio/
-  src/portfolio/*.generated.ts
+  src/site/*.generated.ts
   src/blog/posts.generated.ts
 ```
-
-Reusable modules are not allowed to depend on `src/demo/`; `npm run qa:boundary` enforces that rule.
 
 FolioWeave shares one content and publication core across selectable templates. Each template implements the same layout, home, blog index, article, and tag-page contracts. Trusted local plugins add independent features through semantic slots. Use `npm run folio -- templates`, `npm run folio -- plugins`, and `npm run folio -- doctor`. See [Template integration](docs/TEMPLATES.md) and [Shared plugins](docs/PLUGINS.md).
 
@@ -219,7 +220,7 @@ npm run qa:refract
 
 FolioWeave uses standard Next.js deployment conventions. The profile's `deployment` block lists Vercel, Cloudflare (OpenNext Workers) and Firebase (static export) side by side; `npm run deploy -- <provider>` builds for one of them with its own address, and `--apply` publishes. `deployment.redirects` keeps a replaced site's old addresses working on every host.
 
-Set `site.origin` in `portfolio.json` to the canonical production URL before release, and validate the production build.
+Set `site.origin` in `site.json` to the canonical production URL before release, and validate the production build.
 
 On Vercel, import the repository and set **Settings → Environments → Production → Branch Tracking** to `personal`. A new project tracks `main` by default, which publishes the bundled demo profile instead of yours. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
@@ -261,13 +262,14 @@ Start with the group that matches what you are doing; [docs/README.md](docs/READ
 - [Repository model and branch boundaries](docs/REPOSITORY-MODEL.md)
 - [Visual QA](docs/VISUAL-QA.md)
 - [Asset policy](docs/ASSETS.md)
+- [Roadmap](docs/ROADMAP.md)
 - [Changelog and releases](CHANGELOG.md)
 
-## Demo routes and media
+## Example profile and media
 
-The canonical starter contains complete example/product routes so the project is demonstrable after cloning. Their implementation is isolated under `src/demo/`. Setting `features.demoRoutes: false` removes them from the published route set, sitemap, and QA targets while keeping the example source available for reference.
+The starter profile (`governance/demo-site.json`) describes a placeholder author with fictional projects, so the site is complete after cloning. Its artwork (project screens, icons, landscapes) is drawn from shapes by `scripts/demo-art.mjs`; it contains no real product, brand, photograph or likeness, and `npm run qa:boundary` keeps it that way. Run `npm run folio -- setup` to replace it with your own profile.
 
-The MIT license covers software and documentation. It does not automatically grant reuse/redistribution rights for every bundled photo, logo, trademark, font, or product screenshot. Review [docs/ASSETS.md](docs/ASSETS.md) before publishing or redistributing demo media.
+The MIT license covers software and documentation. Template-owned fonts and samples under `public/templates/` carry their own credits. Review [docs/ASSETS.md](docs/ASSETS.md) before publishing or redistributing bundled media.
 
 ## License
 

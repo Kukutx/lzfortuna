@@ -1,4 +1,4 @@
-// Animation maths of the original (replicas src/lib/motion.ts): every curve constant was fitted with
+// Animation maths of the original: every curve constant was fitted with
 // exactly these functions, so they stay numerically identical.
 export const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 export const lerp = (a: number, b: number, p: number) => a + (b - a) * p;

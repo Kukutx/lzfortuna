@@ -15,8 +15,10 @@ import {
   useMobileViewport,
   usePrefersReducedMotion,
 } from "@/hooks/use-media-query";
-import { mediaDimensions } from "@/portfolio/media";
-import type { PortfolioProjectCarouselImage } from "@/portfolio/schema";
+import { mediaDimensions } from "@/site/media";
+import type { SiteProjectCarouselImage } from "@/site/schema";
+import { format } from "@/i18n/format";
+import type { MediaMessages } from "./messages";
 import "./media-carousel.css";
 
 const MotionImage = motion.create(Image);
@@ -37,21 +39,20 @@ function slideRatio(src: string): string | undefined {
   }
 }
 
-export function MediaCarousel({
-  images,
-}: {
-  images: readonly PortfolioProjectCarouselImage[];
-}) {
+type CarouselProps = {
+  images: readonly SiteProjectCarouselImage[];
+  messages: Pick<MediaMessages, "previousImage" | "nextImage" | "goToSlide">;
+};
+
+export function MediaCarousel({ images, messages }: CarouselProps) {
   // Mount the observed root with its hooks. Empty-to-populated updates must not
   // leave an observer permanently attached to an absent element.
-  return images.length ? <CarouselContent images={images} /> : null;
+  return images.length ? (
+    <CarouselContent images={images} messages={messages} />
+  ) : null;
 }
 
-function CarouselContent({
-  images,
-}: {
-  images: readonly PortfolioProjectCarouselImage[];
-}) {
+function CarouselContent({ images, messages }: CarouselProps) {
   // Phones show a slide's mobile art when it has some.
   const mobile = useMobileViewport();
   const slides = images.map((slide) => ({
@@ -65,6 +66,9 @@ function CarouselContent({
   const [index, setIndex] = useState(0),
     [direction, setDirection] = useState(1),
     [hover, setHover] = useState(false);
+  // Once the visitor moves the slides themselves, the carousel stops turning
+  // on its own (WCAG 2.2.2): hover and focus only pause it while they last.
+  const [held, setHeld] = useState(false);
   const next = useCallback(() => {
     setDirection(1);
     setIndex((value) => (value + 1) % slides.length);
@@ -73,12 +77,18 @@ function CarouselContent({
     setDirection(-1);
     setIndex((value) => (value - 1 + slides.length) % slides.length);
   };
+  const rotating =
+    !held &&
+    !hover &&
+    !focused &&
+    active &&
+    !reducedMotion &&
+    slides.length > 1;
   useEffect(() => {
-    if (hover || focused || !active || reducedMotion || slides.length < 2)
-      return;
+    if (!rotating) return;
     const id = window.setInterval(next, 3000);
     return () => window.clearInterval(id);
-  }, [active, hover, focused, next, reducedMotion, slides.length]);
+  }, [rotating, next]);
   const currentIndex = index % slides.length;
   const frame = {
     "--frame-ratio": slideRatio(images[0].src),
@@ -102,6 +112,8 @@ function CarouselContent({
       <div
         className="media-carousel-container"
         style={frame}
+        // A slide the visitor chose is read out; one that turns by itself is not.
+        aria-live={rotating ? "off" : "polite"}
       >
         <AnimatePresence initial={false} custom={direction}>
           <MotionImage
@@ -129,8 +141,11 @@ function CarouselContent({
           type="button"
           hidden={slides.length < 2}
           className="media-carousel-btn media-carousel-btn-prev"
-          onClick={prev}
-          aria-label="Previous image"
+          onClick={() => {
+            setHeld(true);
+            prev();
+          }}
+          aria-label={messages.previousImage}
         >
           <ChevronLeft size={24} />
         </button>
@@ -138,8 +153,11 @@ function CarouselContent({
           type="button"
           hidden={slides.length < 2}
           className="media-carousel-btn media-carousel-btn-next"
-          onClick={next}
-          aria-label="Next image"
+          onClick={() => {
+            setHeld(true);
+            next();
+          }}
+          aria-label={messages.nextImage}
         >
           <ChevronRight size={24} />
         </button>
@@ -150,10 +168,11 @@ function CarouselContent({
               key={slideIndex}
               className={`media-carousel-dot ${slideIndex === currentIndex ? "active" : ""}`}
               onClick={() => {
+                setHeld(true);
                 setDirection(slideIndex > currentIndex ? 1 : -1);
                 setIndex(slideIndex);
               }}
-              aria-label={`Go to slide ${slideIndex + 1}`}
+              aria-label={format(messages.goToSlide, { n: slideIndex + 1 })}
               aria-current={slideIndex === currentIndex ? "true" : undefined}
             />
           ))}

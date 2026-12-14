@@ -1,0 +1,246 @@
+/* Reference UI rhythm: fixed footer exits downward; the mobile pane is content-width. */
+:where(.refract-site) .intro-footer {
+  position: fixed;
+  left: 50%;
+  bottom: var(--control-bottom);
+  z-index: 3;
+  width: 100%;
+  max-width: 1500px;
+  padding-inline: 4rem;
+  transform: translate(-50%, var(--intro-exit-y, 0px));
+  will-change: transform, opacity;
+}
+:where(.refract-site) .site-header nav {
+  font-weight: 600;
+  font-variation-settings: normal;
+  letter-spacing: 0.01em;
+}
+:where(.refract-site) .menu-toggle rect {
+  transform-origin: 12px 12px;
+}
+:where(.refract-site) .menu-toggle rect:first-child {
+  transform: translateY(calc(-4px * (1 - var(--menu-progress, 0))))
+    rotate(calc(45deg * var(--menu-progress, 0)));
+}
+:where(.refract-site) .menu-toggle rect:last-child {
+  transform: translateY(calc(2px * (1 - var(--menu-progress, 0))))
+    rotate(calc(-45deg * var(--menu-progress, 0)));
+}
+@media (max-width: 1199px) {
+  :where(.refract-site) .site-header nav {
+    width: max-content;
+    min-width: 176px;
+    padding: var(--header-height) 0 80px;
+    gap: 0;
+    transition: none;
+    overscroll-behavior: contain;
+    overflow-x: hidden;
+    transform: translateX(100%);
+  }
+  :where(.refract-site) .site-header nav a {
+    font-size: 20px;
+    line-height: 40px;
+    font-weight: 600;
+    padding: 0 16px;
+    gap: 8px;
+    min-height: 40px;
+  }
+  :where(.refract-site) .site-header nav > a:last-of-type {
+    padding: 0 16px;
+  }
+  :where(.refract-site) .site-header nav svg {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  :where(.refract-site) .site-header nav > a {
+    max-width: var(--menu-width, none);
+  }
+  /* The pane clips its sides and stacks its rows without a gap: an outer
+     focus ring was cut off at both ends and crossed the next label. */
+  :where(.refract-site) .site-header nav a:focus-visible {
+    outline-offset: -2px;
+  }
+  :where(.refract-site) .site-header nav > a > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :where(.refract-site) .site-header nav:has(.menu-featured) {
+    padding-bottom: 0;
+  }
+  :where(.refract-site) .site-header .menu-featured {
+    display: block;
+    width: var(--menu-width, auto);
+    margin-top: auto;
+    padding: 32px 16px max(24px, env(safe-area-inset-bottom));
+  }
+  /* The hero's tile, as a row of the pane. */
+  :where(.refract-site) .site-header .menu-featured > * {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 1px solid #302e2d;
+    border-radius: 0.25rem;
+    font-size: 12px;
+    line-height: 1.6;
+    letter-spacing: 0.01em;
+  }
+  /* Leading somewhere, it is the hero's first button. */
+  :where(.refract-site) .site-header .menu-featured a {
+    background: #302e2d;
+    color: #f6f4f2;
+  }
+  :where(.refract-site) .site-header .menu-featured a:hover {
+    border-color: #3b3936;
+    background: #3b3936;
+    color: #fff;
+  }
+  /* Leading nowhere yet, it is the hero's second: an outline, not pressed. */
+  :where(.refract-site) .site-header .menu-featured > div {
+    border-color: #66615b;
+    color: #aaa6a2;
+  }
+  :where(.refract-site) .site-header .menu-featured span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :where(.refract-site) .site-header .menu-featured .featured-link-logo,
+  :where(.refract-site) .site-header .menu-featured .featured-link-monogram {
+    position: static;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    transform: none;
+    font-size: 15px;
+    line-height: 18px;
+  }
+  /* The keyline grid keeps its hairlines at this size. */
+  :where(.refract-site) .site-header .menu-featured .featured-link-frame {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    opacity: 1;
+  }
+  :where(.refract-site) .site-header .menu-featured .featured-link-frame * {
+    vector-effect: non-scaling-stroke;
+  }
+  .refract-site[data-style="light"] .site-header .menu-featured a {
+    border-color: #111;
+    background: #111;
+    color: #fff;
+  }
+  .refract-site[data-style="light"] .site-header .menu-featured > div {
+    border-color: #ccc;
+    color: #555;
+  }
+  :where(.refract-site) .menu-backdrop {
+    opacity: calc(var(--menu-progress, 0) * 0.4);
+    background: #000;
+    pointer-events: none;
+    border-radius: 0;
+  }
+  :where(.refract-site) .site-header[data-menu-open="true"] .menu-backdrop {
+    pointer-events: auto;
+  }
+  :where(.refract-site) .site-header .wordmark {
+    position: relative;
+    z-index: 2;
+  }
+  :where(.refract-site) .site-header::after {
+    content: "";
+    position: absolute;
+    left: 1rem;
+    right: 1rem;
+    bottom: 0;
+    height: 1px;
+    background: #ffffff20;
+    opacity: var(--menu-progress, 0);
+    z-index: 2;
+    pointer-events: none;
+  }
+}
+@media (max-width: 899px) {
+  :where(.refract-site) .intro-footer {
+    padding-inline: 1rem;
+  }
+  :where(.refract-site) .intro-footer .featured-link {
+    display: none;
+  }
+  :where(.refract-site) .intro-links a {
+    font-size: 12px;
+    gap: 8px;
+  }
+  :where(.refract-site) .intro-links .learn-more-arrows {
+    width: 24px;
+  }
+  :where(.refract-site) .intro-links .learn-more-arrows svg {
+    width: 24px;
+  }
+}
+@media (max-width: 359px) {
+  :where(.refract-site) .intro-links a {
+    padding-inline: 10px;
+    font-size: 11px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  :where(.refract-site) [data-fixed-copy="anatomy"] .reference-text {
+    max-width: 15rem;
+  }
+  :where(.refract-site) [data-fixed-copy="anatomy"] p {
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+}
+@media (min-width: 600px) and (max-width: 899px) and (max-height: 599px) {
+  :where(.refract-site) [data-fixed-copy="anatomy"] .reference-text {
+    max-width: calc(50vw - 2rem - min(21.5vw, 39.5vh));
+  }
+  :where(.refract-site) [data-fixed-copy="anatomy"] p {
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+}
+
+/* Only an empty featured tile carries the wire construction drawing. */
+:where(.refract-site) .featured-link-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+:where(.refract-site)
+  .featured-link[data-populated="true"]
+  .featured-link-tile {
+  border: 1px solid currentColor;
+}
+:where(.refract-site)
+  .featured-link[data-populated="true"]
+  .featured-link-logo {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+:where(.refract-site)
+  .featured-link[data-populated="true"]
+  .featured-link-monogram {
+  width: 38px;
+  height: 38px;
+  font-size: 34px;
+  line-height: 38px;
+}
+:where(.refract-site) .featured-link-tile:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}

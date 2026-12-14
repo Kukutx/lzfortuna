@@ -1,0 +1,26 @@
+{
+  "$schema": "../../core/block.schema.json",
+  "key": "photography",
+  "feature": "photography",
+  "empty": {
+    "intro": "",
+    "images": []
+  },
+  "schema": {
+    "type": "object",
+    "description": "A photography section: a short introduction and a set of photos. Published only while features.photography is on.",
+    "additionalProperties": false,
+    "required": ["intro", "images"],
+    "properties": {
+      "intro": {
+        "type": "string"
+      },
+      "images": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/mediaAsset"
+        }
+      }
+    }
+  }
+}

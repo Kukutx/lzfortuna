@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import { BARCODE, CLIP, DIAMOND, QR_BOX, TW } from "./geometry";
-import { qrPath } from "./qr";
+import type { QrData } from "./qr";
 import s from "./ticket-club.module.css";
 
 export const Asterisk = ({ size, color, w = 1.6 }: { size: number; color: string; w?: number }) => (
@@ -120,16 +120,18 @@ export const ClipDefs = () => (
     </defs>
   </svg>
 );
-/** The ticket's QR code (cyan modules on a dark card) of the link it hands out. */
-export const QrCard = ({ text }: { text: string }) => {
-  const q = qrPath(text);
+/** The ticket's QR code (cyan modules on a dark card) of the link it hands out (encoded by qr.ts: on the server
+ *  for the author's links, in the browser for a link the visitor typed; null while that is on its way). */
+export const QrCard = ({ q }: { q: QrData | null }) => {
   const { u, v, s: side, code, dash } = QR_BOX;
   return (
     <>
       <div className={s.qrBox} style={{ left: u, top: v, width: side, height: side }} />
-      <svg className={s.abs} style={{ left: code.u, top: code.v, width: code.s, height: code.s }} viewBox={`0 0 ${q.size} ${q.size}`} shapeRendering="crispEdges" aria-hidden>
-        <path d={q.d} fill="rgb(178, 226, 218)" />
-      </svg>
+      {q && (
+        <svg className={s.abs} style={{ left: code.u, top: code.v, width: code.s, height: code.s }} viewBox={`0 0 ${q.size} ${q.size}`} shapeRendering="crispEdges" aria-hidden>
+          <path d={q.d} fill="rgb(178, 226, 218)" />
+        </svg>
+      )}
       <svg className={s.abs} style={{ left: dash.u, top: dash.v, width: dash.w, height: 1 }} viewBox="0 0 16 1" aria-hidden>
         <path d="M0 .5h16" stroke="rgba(150, 190, 180, 0.55)" strokeWidth="0.8" strokeDasharray="2.2 2.4" />
       </svg>

@@ -8,13 +8,12 @@ import { onlyFor, qaTemplate } from "./template.mjs";
 const base = process.env.BASE_URL || "http://127.0.0.1:4181";
 const chrome = resolveChromePath();
 const results = [];
-const portfolio = loadQaProfile();
-const template = qaTemplate(portfolio);
-const demoRoutesEnabled = portfolio.features?.demoRoutes !== false;
-const timelineFirstTitle = portfolio.about?.timeline?.[0]?.title;
-const expectedPhotoCount = portfolio.features.photography ? portfolio.photography.images.length : 0;
-const enabledProjects = (portfolio.projects ?? []).filter(
-  (project) => portfolio.features.work && project.enabled,
+const profile = loadQaProfile();
+const template = qaTemplate(profile);
+const timelineFirstTitle = profile.about?.timeline?.[0]?.title;
+const expectedPhotoCount = profile.features.photography ? profile.photography.images.length : 0;
+const enabledProjects = (profile.projects ?? []).filter(
+  (project) => profile.features.work && project.enabled,
 );
 const carouselProjects = enabledProjects.filter(
   (project) => project.media?.kind === "carousel",
@@ -173,6 +172,10 @@ async function checkScreenRows(page, visible) {
   return checked;
 }
 
+// The camera's lens, named by the words printed on it (WCAG 2.5.3).
+const CAMERA_LENS =
+  '[role="button"][aria-label="Tap lens to start the camera"]';
+
 async function waitForHydratedElement(page, selector) {
   await page.waitForFunction(
     (value) => {
@@ -198,7 +201,7 @@ async function runHomeCore() {
       acceptDownloads: true,
     });
     const page = await context.newPage();
-    await installServiceFixtures(context, portfolio);
+    await installServiceFixtures(context, profile);
     const localBad = [];
     const consoleErrors = [];
     const requestFailures = [];
@@ -242,8 +245,8 @@ async function runHomeCore() {
     // A brand with its own href (an employer, say) opens that page instead and
     // is not counted here.
     const linkedBrands = [
-      ...(portfolio.hero.roleLine ?? []),
-      ...(portfolio.hero.summary ?? []),
+      ...(profile.hero.roleLine ?? []),
+      ...(profile.hero.summary ?? []),
     ].filter(
       (segment) =>
         segment.brand?.project &&
@@ -278,8 +281,8 @@ async function runHomeCore() {
 
     await test("hero greeting cycles", async () => {
       const first = (await page.locator(".hero-greeting").innerText()).trim();
-      if (new Set(portfolio.hero.greetings).size === 1) {
-        assert(first === `${portfolio.hero.greetings[0]},`, "single greeting differs from configuration");
+      if (new Set(profile.hero.greetings).size === 1) {
+        assert(first === `${profile.hero.greetings[0]},`, "single greeting differs from configuration");
         return { single: first };
       }
       await page.waitForFunction(
@@ -298,7 +301,7 @@ async function runHomeCore() {
       const img = card.locator("img.polaroid-photo-image");
       const first = await img.getAttribute("src");
       await card.click();
-      if (new Set(portfolio.hero.portraits).size === 1) {
+      if (new Set(profile.hero.portraits).size === 1) {
         assert(await img.getAttribute("src") === first, "single portrait changed");
         return { single: first };
       }
@@ -319,8 +322,8 @@ async function runHomeCore() {
     });
 
     await test("nav smooth-scroll About", async () => {
-      if (!portfolio.features.about) return absent(page, '#about, .nav-links a[href="#about"]');
-      if (!portfolio.site.navigation.some((item) => item.href === "#about")) return absent(page, '.nav-links a[href="#about"]');
+      if (!profile.features.about) return absent(page, '#about, .nav-links a[href="#about"]');
+      if (!profile.site.navigation.some((item) => item.href === "#about")) return absent(page, '.nav-links a[href="#about"]');
       await page.locator('.nav-links a[href="#about"]').click();
       await page.waitForFunction(() => scrollY > 700, undefined, {
         timeout: 5000,
@@ -329,7 +332,7 @@ async function runHomeCore() {
     });
 
     await test("About TLDR and Timeline switch", async () => {
-      if (!portfolio.features.about) return absent(page, "#about");
+      if (!profile.features.about) return absent(page, "#about");
       const root = page.locator("#about");
       const tldr = root
         .locator("button:visible")
@@ -354,7 +357,7 @@ async function runHomeCore() {
     });
 
     await test("resume printer opens the sheet and downloads PDF", async () => {
-      if (!portfolio.features.resume) return absent(page, ".resume-printer");
+      if (!profile.features.resume) return absent(page, ".resume-printer");
       // The sheet is fetched on demand, never with the page.
       assert(
         (await page.locator(".resume-paper img").count()) === 0,
@@ -376,7 +379,7 @@ async function runHomeCore() {
         { timeout: 5000 },
       );
       assert(
-        (await sheet.getAttribute("src")) === portfolio.site.resume.image,
+        (await sheet.getAttribute("src")) === profile.site.resume.image,
         "the preview shows another sheet",
       );
       assert(
@@ -410,7 +413,7 @@ async function runHomeCore() {
       await viewer.waitFor({ state: "visible", timeout: 3000 });
       // A profile with a Word copy offers it next to the PDF.
       const docxLink = viewer.getByRole("link", { name: "Download DOCX" });
-      if (portfolio.site.resume.docx) {
+      if (profile.site.resume.docx) {
         const [docx] = await Promise.all([
           page.waitForEvent("download", { timeout: 5000 }),
           docxLink.click(),
@@ -475,7 +478,7 @@ async function runHomeCore() {
     });
 
     await test("weather widget respects its feature flag", async () => {
-      if (!portfolio.features.weather) {
+      if (!profile.features.weather) {
         const response = await context.request.get(`${base}/api/weather`);
         assert(response.status() === 404, "disabled weather endpoint is published");
         return absent(page, ".weather-label");
@@ -485,7 +488,7 @@ async function runHomeCore() {
     });
 
     await test("time zone label follows configured daylight-saving rules", async () => {
-      if (!portfolio.features.weather) return { enabled: false };
+      if (!profile.features.weather) return { enabled: false };
       const actual = await page.locator(".timezone-label").innerText();
       const expected = await page.evaluate(
         ({ locale, timeZone }) =>
@@ -493,28 +496,12 @@ async function runHomeCore() {
             .formatToParts(new Date())
             .find((part) => part.type === "timeZoneName")?.value ?? "",
         {
-          locale: portfolio.site.identity.locale,
-          timeZone: portfolio.site.location.timeZone,
+          locale: profile.site.identity.locale,
+          timeZone: profile.site.location.timeZone,
         },
       );
       assert(actual === expected, `time zone label ${actual} !== ${expected}`);
       return { label: actual };
-    });
-
-    await test("podcast API respects demoRoutes", async () => {
-      const response = await context.request.get(`${base}/api/podcasts`);
-      if (!demoRoutesEnabled) {
-        assert(response.status() === 404, `status ${response.status()}`);
-        return { enabled: false, status: response.status() };
-      }
-      assert(response.ok(), `status ${response.status()}`);
-      const data = await response.json();
-      assert(Array.isArray(data) && data.length === 8, `feed count ${data?.length}`);
-      return {
-        enabled: true,
-        count: data.length,
-        artwork: data.filter((item) => item.artwork).length,
-      };
     });
 
     await test("no same-origin 4xx/5xx during core homepage interactions", async () => {
@@ -598,7 +585,7 @@ async function runHomeMedia() {
     });
 
     await test("photography cards reveal on demand without stalled loaders", async () => {
-      if (!portfolio.features.photography) return absent(page, "#photography");
+      if (!profile.features.photography) return absent(page, "#photography");
       const section = page.locator("#photography");
       const cards = section.locator(".captures-grid > div");
       const count = await cards.count();
@@ -714,11 +701,11 @@ async function runCamera() {
     await context.grantPermissions(["camera"], { origin: base });
     const page = await context.newPage();
     await page.goto(base, { waitUntil: "domcontentloaded" });
-    if (portfolio.features.photography) await waitForHydratedElement(page, '[aria-label="Start camera"]');
+    if (profile.features.photography) await waitForHydratedElement(page, CAMERA_LENS);
 
     await test("camera starts, captures, and exposes Retake/Download", async () => {
-      if (!portfolio.features.photography) return absent(page, '[aria-label="Start camera"]');
-      const lens = page.locator('[role="button"][aria-label="Start camera"]');
+      if (!profile.features.photography) return absent(page, CAMERA_LENS);
+      const lens = page.locator(CAMERA_LENS);
       await lens.scrollIntoViewIfNeeded();
       await lens.click();
       await page.waitForFunction(
@@ -749,144 +736,13 @@ async function runCamera() {
   }
 }
 
-async function runCasePages() {
-  const browser = await launch();
-  try {
-
-    await test("demo blog index preserves reference presentation", async () => {
-      const context = await browser.newContext({
-        viewport: { width: 1440, height: 1000 },
-      });
-      try {
-        const page = await context.newPage();
-        const response = await page.goto(`${base}/blogs`, {
-          waitUntil: "domcontentloaded",
-        });
-        if (!demoRoutesEnabled) {
-          assert(response?.status() === 404 || response?.ok(), `status ${response?.status()}`);
-          return { enabled: false, status: response?.status() };
-        }
-        assert(
-          (await page.locator(".writing-title").innerText()).trim() === "Blogs",
-          "demo blog title drifted from the reference presentation",
-        );
-        const highlights = await page
-          .locator(".writing-header .highlight-yellow")
-          .allTextContents();
-        assert(
-          JSON.stringify(highlights.map((value) => value.trim())) ===
-            JSON.stringify([
-              "design engineering",
-              "product philosophy",
-              "obsession with detail",
-            ]),
-          `demo blog highlights drifted: ${JSON.stringify(highlights)}`,
-        );
-        assert(
-          (await page.locator(".blog-date").first().innerText()).includes("Jan 26, 2026"),
-          "demo blog date drifted from Jan 26, 2026",
-        );
-        return { title: "Blogs", highlights: highlights.length, date: "Jan 26, 2026" };
-      } finally {
-        await context.close();
-      }
-    });
-
-    await test("Clipt blog switches all 3 perspectives", async () => {
-      const context = await browser.newContext({
-        viewport: { width: 1440, height: 1000 },
-      });
-      try {
-        const page = await context.newPage();
-        const response = await page.goto(`${base}/blogs/clipt`, {
-          waitUntil: "domcontentloaded",
-        });
-        if (!demoRoutesEnabled) {
-          assert(response?.status() === 404, `status ${response?.status()}`);
-          return { enabled: false, status: response.status() };
-        }
-        assert(
-          (await page.locator(".blog-post-meta .blog-date").innerText()).includes("Jan 26, 2026"),
-          "Clipt article date drifted from Jan 26, 2026",
-        );
-        await waitForHydratedElement(page, ".perspective-tag");
-        await page
-          .locator(".perspective-tag")
-          .filter({ hasText: "For Designers" })
-          .click();
-        await page.getByText("Designing for Trust").waitFor({
-          state: "visible",
-          timeout: 5000,
-        });
-        await page
-          .locator(".perspective-tag")
-          .filter({ hasText: "Explain Like I'm Five" })
-          .click();
-        await page.getByText("How It Works (Simply Put)").waitFor({
-          state: "visible",
-          timeout: 5000,
-        });
-        await page
-          .locator(".perspective-tag")
-          .filter({ hasText: "The Story" })
-          .click();
-        await page.getByText("My Tech Stack").waitFor({
-          state: "visible",
-          timeout: 5000,
-        });
-        return true;
-      } finally {
-        await context.close();
-      }
-    });
-
-    await test("District count-up reaches 22% and 18%", async () => {
-      const context = await browser.newContext({
-        viewport: { width: 1440, height: 1000 },
-      });
-      try {
-        const page = await context.newPage();
-        const response = await page.goto(`${base}/district`, {
-          waitUntil: "domcontentloaded",
-        });
-        if (!demoRoutesEnabled) {
-          assert(response?.status() === 404, `status ${response?.status()}`);
-          return { enabled: false, status: response.status() };
-        }
-        const metrics = page
-          .locator(".case-study-main-content")
-          .getByText(/increase|discoverability/i);
-        for (let index = 0; index < (await metrics.count()); index++) {
-          await metrics.nth(index).scrollIntoViewIfNeeded();
-        }
-        await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-        await page.waitForFunction(
-          () => {
-            const text =
-              document.querySelector(".case-study-main-content")?.textContent ||
-              "";
-            return text.includes("22%") && text.includes("18%");
-          },
-          undefined,
-          { timeout: 6000 },
-        );
-        return true;
-      } finally {
-        await context.close();
-      }
-    });
-  } finally {
-    await browser.close().catch(() => {});
-  }
-}
-
 async function runMobile() {
   const browser = await launch();
   try {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
     });
-    await installServiceFixtures(context, portfolio, base);
+    await installServiceFixtures(context, profile, base);
     const page = await context.newPage();
     await page.goto(base, { waitUntil: "domcontentloaded" });
     await waitForHydratedElement(page, "button.mobile-menu-toggle");
@@ -949,10 +805,8 @@ async function runMobile() {
     });
 
     await test("mobile camera controls remain available", async () => {
-      if (!portfolio.features.photography) return absent(page, '[aria-label="Start camera"]');
-      const count = await page
-        .locator('[role="button"][aria-label="Start camera"]')
-        .count();
+      if (!profile.features.photography) return absent(page, CAMERA_LENS);
+      const count = await page.locator(CAMERA_LENS).count();
       assert(count === 1, `camera lens count ${count}`);
       return true;
     });
@@ -970,7 +824,6 @@ if (template.store) {
   await runHomeCore();
   await runHomeMedia();
   await runCamera();
-  await runCasePages();
   await runMobile();
   await writeReport();
 }

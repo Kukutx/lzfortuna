@@ -6,6 +6,7 @@ import { useApiKey } from "./ai/key-store";
 import { AIError, type StickerAI } from "./ai/provider";
 import type { Copy } from "./copy";
 import { createCutSession, CutError, type CutResult, type CutSession } from "./cut/cutter";
+import { MAX_SHEET_BYTES } from "./cut/protocol";
 import type { Rect } from "./cut/segment";
 import { fontStack } from "./fonts";
 import { saveBlob, uniqueFileNames } from "./lib/files";
@@ -33,6 +34,9 @@ import styles from "./ui/page.module.css";
 
 /** Stickers named at once while an AI sheet is named. */
 const NAMING_AT_ONCE = 3;
+/** A reference travels base64-encoded inside one AI request, which the
+ * service caps at 20 MB; 15 MB of image is about that once encoded. */
+const MAX_REFERENCE_BYTES = 15 * 1024 * 1024;
 
 /** What runs now: newer runs and Start over make older results stale. */
 type Run = { id: number; session: CutSession | null; abort: AbortController | null };
@@ -132,11 +136,16 @@ export function EmojiCut({ copy, ai }: { copy: Copy; ai: StickerAI | null }) {
       });
     } catch (error) {
       if (stale(id) || (error instanceof CutError && error.code === "cancelled")) return;
-      const unreadable = error instanceof CutError && error.code === "decode";
-      // An unreadable file is the visitor's to fix; anything else is a bug.
-      if (unreadable) console.warn("EmojiCut: not an image", error);
-      else console.error("EmojiCut: cutting failed", error);
-      dispatch({ type: "fail", error: { kind: unreadable ? "read" : "process" } });
+      const code = error instanceof CutError ? error.code : "process";
+      // An unreadable or oversized file is the visitor's to fix; anything else is a bug.
+      if (code === "process") console.error("EmojiCut: cutting failed", error);
+      else console.warn("EmojiCut: unusable image", error);
+      dispatch({
+        type: "fail",
+        error: {
+          kind: code === "decode" ? "read" : code === "too-large" ? "tooLarge" : "process",
+        },
+      });
       return;
     }
     if (stale(id)) return;
@@ -151,6 +160,10 @@ export function EmojiCut({ copy, ai }: { copy: Copy; ai: StickerAI | null }) {
   };
 
   const cutFile = (file: Blob) => {
+    if (file.size > MAX_SHEET_BYTES) {
+      dispatch({ type: "fail", error: { kind: "tooLarge" } });
+      return;
+    }
     const id = begin();
     void cut(file, false, id);
   };
@@ -189,6 +202,10 @@ export function EmojiCut({ copy, ai }: { copy: Copy; ai: StickerAI | null }) {
   const setReferenceFile = (file: File) => {
     if (!file.type.startsWith("image/")) {
       dispatch({ type: "fail", error: { kind: "read" } });
+      return;
+    }
+    if (file.size > MAX_REFERENCE_BYTES) {
+      dispatch({ type: "fail", error: { kind: "tooLarge" } });
       return;
     }
     inputs.revoke(reference?.url);

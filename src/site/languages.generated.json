@@ -1,0 +1,12 @@
+{
+  "defaultLocale": "en-US",
+  "languages": [
+    {
+      "locale": "en-US",
+      "path": "en",
+      "label": "English",
+      "dir": "ltr"
+    }
+  ],
+  "routes": {}
+}

@@ -1,10 +1,10 @@
 import Image from "next/image";
-import type { TemplateModule } from "@/core/contracts";
+import type { TemplateModule } from "@/extension";
 import styles from "./bottega.module.css";
-import { fill } from "./hours";
+import { fill } from "@/lib/opening-hours/days";
 import { MobileMenu } from "./mobile-menu";
 import { OpenNow } from "./open-now";
-import { ContactButtons, HeaderCta, PhoneLine, Wordmark } from "./parts";
+import { ContactButtons, HeaderCta, HoursLine, PhoneLine, Wordmark } from "./parts";
 import {
   cities,
   external,
@@ -19,6 +19,16 @@ import {
   type Location,
   type Shop,
 } from "./shop";
+
+// The pictures' rendered widths, so the browser picks the smallest file that
+// fills them (Next resizes and re-encodes local photos; SVGs pass through).
+// The page container (.container) is full width below 40rem and then 40, 48,
+// 64, 80 and 96rem wide, less the section's side padding; the offer cards sit
+// two to a row from 48rem, the shop cards from 64rem.
+const OFFER_SIZES =
+  "(max-width: 639px) calc(100vw - 2.5rem), (max-width: 767px) 600px, (max-width: 1023px) 324px, (max-width: 1279px) 452px, (max-width: 1535px) 580px, 708px";
+const STORE_SIZES =
+  "(max-width: 639px) calc(100vw - 2.5rem), (max-width: 767px) 600px, (max-width: 1023px) 688px, (max-width: 1279px) 456px, (max-width: 1535px) 584px, 712px";
 
 // Monochrome editorial storefront, written for local customers of every age:
 // large readable type, plain words and one tap to chat, call or get directions.
@@ -65,7 +75,7 @@ const Home: TemplateModule["Home"] = ({ context }) => {
 
   return (
     <div id="top" className={styles.home}>
-      <header className={styles.header}>
+      <header className={styles.header} data-bottega-header="">
         <div className={`${styles.container} ${styles.headerInner}`}>
           <a
             href="#top"
@@ -164,8 +174,7 @@ const Home: TemplateModule["Home"] = ({ context }) => {
                         src={item.image}
                         alt={item.alt}
                         fill
-                        unoptimized
-                        sizes="(max-width: 768px) 100vw, 50vw"
+                        sizes={OFFER_SIZES}
                       />
                       {item.label && <span className={styles.imageLabel}>{item.label}</span>}
                     </div>
@@ -257,12 +266,16 @@ const Home: TemplateModule["Home"] = ({ context }) => {
                 {!sameHours && hoursText(location, shop.locale) && (
                   <>
                     <br />
-                    {hoursLine(hoursText(location, shop.locale))}
+                    <HoursLine text={hoursLine(hoursText(location, shop.locale))} />
                   </>
                 )}
               </p>
             ))}
-            {sharedHours && <p className={styles.footerLine}>{sharedHours}</p>}
+            {sharedHours && (
+              <p className={styles.footerLine}>
+                <HoursLine text={sharedHours} />
+              </p>
+            )}
             <PhoneLine shop={shop} />
             <p className={styles.copyright}>
               © {context.site.copyrightYear} {shop.name}
@@ -304,8 +317,7 @@ function StoreCard({
             src={location.image}
             alt={location.imageAlt ?? ""}
             fill
-            unoptimized
-            sizes="(max-width: 1024px) 100vw, 50vw"
+            sizes={STORE_SIZES}
           />
           {location.imageCredit && (
             <span className={styles.imageLabel}>{location.imageCredit}</span>

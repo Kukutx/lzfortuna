@@ -12,12 +12,14 @@ import { House } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { scrollToPosition } from "@/lib/scroll";
 import styles from "./home-experience.module.css";
+import { useClassicContent } from "../content-provider";
 
 export function FloatingHomeButton({
   themeProgress,
 }: {
   themeProgress: MotionValue<number>;
 }) {
+  const { home, messages } = useClassicContent();
   const { scrollY } = useScroll();
   const [visible, setVisible] = useState(false);
   const visibleRef = useRef(false);
@@ -93,8 +95,8 @@ export function FloatingHomeButton({
   useMotionValueEvent(scrollY, "change", updateVisibility);
 
   const goHome = () => {
-    if (window.location.pathname === "/" && window.location.hash) {
-      window.history.replaceState(null, "", "/");
+    if (window.location.pathname === home && window.location.hash) {
+      window.history.replaceState(null, "", home);
     }
     scrollToPosition(0, { duration: 0.9, force: true });
   };
@@ -106,8 +108,8 @@ export function FloatingHomeButton({
           type="button"
           data-floating-home
           className={styles.floatingHome}
-          aria-label="Back to home"
-          title="Back to home"
+          aria-label={messages.backToHome}
+          title={messages.backToHome}
           onClick={goHome}
           initial={{ opacity: 0, y: 12, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -118,7 +120,7 @@ export function FloatingHomeButton({
           style={{ backgroundColor, borderColor, color }}
         >
           <House aria-hidden="true" size={16} strokeWidth={2.2} />
-          <span className={styles.floatingHomeLabel}>Home</span>
+          <span className={styles.floatingHomeLabel}>{messages.home}</span>
         </motion.button>
       )}
     </AnimatePresence>

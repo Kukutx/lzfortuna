@@ -1,6 +1,6 @@
 "use client";
 
-import type { PluginProps } from "@/core/contracts";
+import type { PluginProps } from "@/extension";
 import type { CommentsOptions } from "./options.generated";
 import GiscusComments from "./giscus-comments";
 import WalineComments from "./waline-comments";

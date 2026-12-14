@@ -1,3 +1,7 @@
+/** The weather service: the server route calls it, and on static hosts the
+ * browser does, so their policy lets it through (scripts/deploy.mjs). */
+export const WEATHER_ORIGIN = "https://api.open-meteo.com";
+
 /**
  * Pure HTTP boundary; Next supplies cache policy, tests supply the transport.
  * @param {{enabled: boolean, location: {latitude: number, longitude: number}, policy: {requestTimeoutMs: number, dataRevalidateSeconds: number}, cacheControl: string}} options
@@ -14,13 +18,10 @@ export async function weatherResponse(
       longitude: String(location.longitude),
       current: "temperature_2m,weather_code,is_day",
     });
-    const response = await fetcher(
-      `https://api.open-meteo.com/v1/forecast?${query}`,
-      {
-        next: { revalidate: policy.dataRevalidateSeconds },
-        signal: AbortSignal.timeout(policy.requestTimeoutMs),
-      },
-    );
+    const response = await fetcher(`${WEATHER_ORIGIN}/v1/forecast?${query}`, {
+      next: { revalidate: policy.dataRevalidateSeconds },
+      signal: AbortSignal.timeout(policy.requestTimeoutMs),
+    });
     if (!response.ok) throw new Error(`Weather ${response.status}`);
     const { current } = await response.json();
     if (

@@ -1,0 +1,69 @@
+{
+  "apiVersion": 1,
+  "modules": {
+    "src/extension/analytics.ts": {
+      "TRACK_EVENT": "const 'fw:track'",
+      "TrackDetail": "type { name: string; props?: TrackProps }",
+      "trackEvent": "function(name: string, props?: TrackProps): void",
+      "TrackProps": "type Record<string, string | number | boolean>"
+    },
+    "src/extension/consent.ts": {
+      "CONSENT_CATEGORIES": "const readonly ['analytics', 'media', 'marketing']",
+      "CONSENT_STORAGE_KEY": "const 'fw-consent'",
+      "consentAnswer": "function(category: ConsentCategory, managed: boolean): ConsentAnswer",
+      "ConsentAnswer": "type \"granted\" | \"denied\" | \"undecided\" | \"unmanaged\"",
+      "ConsentCategory": "type (typeof CONSENT_CATEGORIES)[number]",
+      "ConsentChoices": "type Record<ConsentCategory, boolean>",
+      "ConsentPolicy": "type { version: string; maxAgeDays: number }",
+      "ConsentRecord": "type { version: string; decided: number; expires: number; choices: ConsentChoices }",
+      "consentStarted": "function(): boolean",
+      "currentConsent": "function(): ConsentRecord | null",
+      "decideConsent": "function(choices: Partial<ConsentChoices>): ConsentRecord | null",
+      "grantConsent": "function(category: ConsentCategory): ConsentRecord | null",
+      "onConsentSettingsRequest": "function(handler: (category?: ConsentCategory) => void): () => void",
+      "requestConsentSettings": "function(category?: ConsentCategory): boolean",
+      "startConsent": "function(current: ConsentPolicy): { record: ConsentRecord | null; stop(): void }",
+      "subscribeConsent": "function(listener: () => void): () => void",
+      "useConsent": "function(category: ConsentCategory, managed: boolean): ConsentAnswer",
+      "validRecord": "function(value: unknown, current: ConsentPolicy, now?: number): ConsentRecord | null"
+    },
+    "src/extension/floating-surfaces.ts": {
+      "claimFloatingPanel": "function(element: HTMLElement, close: () => void): () => void",
+      "refreshFloatingLayout": "function(): void",
+      "registerFloatingSurface": "function(element: HTMLElement, priority?: number): () => void",
+      "useFloatingSurface": "function(priority?: number): (element: HTMLElement | null) => (() => void) | undefined"
+    },
+    "src/extension/index.ts": {
+      "BlogIndexProps": "type TemplateViewProps<\"BlogIndex\">",
+      "BlogPostProps": "type TemplateViewProps<\"BlogPost\">",
+      "BlogPostSummary": "type { slug: string; id?: string; href: string; title: string; subtitle?: string; date: string; displayDate?: string; description: string; excerpt?: string; intro?: string; cover?: string; tags: readonly string[]; readingMinutes: number; kind: \"markdown\" | \"custom\" }",
+      "BlogTagProps": "type TemplateViewProps<\"BlogTag\">",
+      "BlogTagView": "type { label: string; posts: BlogPostSummary[]; labels: string[] }",
+      "BrowserColors": "type { light?: string; dark?: string }",
+      "ContentBlocks": "type { [Key in ContentBlockKey]-?: NonNullable<AuthorProfile[Key]> }",
+      "EXTENSION_API_VERSION": "const number",
+      "HomeProps": "type TemplateViewProps<\"Home\">",
+      "LayoutProps": "type TemplateViewProps<\"Layout\">",
+      "MarkdownBlogPost": "type BlogPostSummary & { kind: \"markdown\"; content: string; headings: readonly BlogHeading[] }",
+      "NotFoundProps": "type TemplateViewProps<\"NotFound\">",
+      "OLDEST_EXTENSION_API_VERSION": "const number",
+      "PluginCapabilities": "type { consent: boolean }",
+      "PluginContext": "type { locale: string; article?: { id: string; title: string; href: string }; pages?: PluginPageLink[]; slot?: PluginSlotName; site?: PluginSite; capabilities?: PluginCapabilities }",
+      "PluginLocation": "type { id: string; name: string; mapName?: string; street?: string; postalCode?: string; city: string; region?: string; country?: string; phone?: string; primary?: boolean; hours?: string; openingHours?: { days: Day[]; opens: string; closes: string }[] }",
+      "PluginPageLink": "type { id: string; kind: \"page\" | \"action\"; path: string; href: string; title: string; description?: string; icon?: ReactNode }",
+      "PluginPageProps": "type<Options> PluginProps<Options>",
+      "PluginProps": "type<Options> { options: Options; context: PluginContext }",
+      "PluginSite": "type { name: string; origin: string; locale: string; timeZone: string; contact: { email?: string; phone?: string; displayPhone?: string; whatsapp?: string }; locations: PluginLocation[] }",
+      "PluginSlotName": "type keyof typeof points.slots",
+      "SiteLanguage": "type { locale: string; path: string; label: string; dir: \"ltr\" | \"rtl\" }",
+      "StoreView": "type ContentBlocks[\"store\"]",
+      "TemplateContext": "type { site: SiteProfile[\"site\"]; introduction: SiteProfile[\"hero\"]; biography: SiteProfile[\"about\"]; projects: SiteProfile[\"projects\"]; photography: ContentBlocks[\"photography\"]; writing: SiteProfile[\"blog\"]; features: SiteProfile[\"features\"]; blocks: ContentBlocks; store: StoreView; closingQuote: ContentBlocks[\"footerBook\"]; pluginLinks: readonly PluginPageLink[]; options: Readonly<Record<string, unknown>>; capabilities: { writing: boolean }; language: SiteLanguage & { default: boolean }; languages: readonly SiteLanguage[] }",
+      "TemplateModule": "type { Layout: ComponentType<{ children: ReactNode; context: TemplateContext; slots: { top, footer, floating, languages } }>; Home: ComponentType<{ context: TemplateContext }>; BlogIndex: ComponentType<{ posts: BlogPostSummary[]; context: TemplateContext }>; BlogPost: ComponentType<{ post: MarkdownBlogPost; afterArticle: ReactNode; context: TemplateContext }>; BlogTag: ComponentType<{ tag: BlogTagView; context: TemplateContext }>; NotFound?: ComponentType<{ context: TemplateContext }>; browserColors?: (context: TemplateContext) => BrowserColors }",
+      "TemplatePageDescription": "type ReturnType<TemplatePageModule[\"describe\"]>",
+      "TemplatePageModule": "type { default: ComponentType<{ context: TemplateContext }>; describe: (context: TemplateContext) => { title, description? } }",
+      "TemplatePageProps": "type { context: TemplateContext }",
+      "TemplateView": "type Exclude<keyof TemplateModule, \"browserColors\">",
+      "TemplateViewProps": "type<View extends TemplateView> ComponentProps<NonNullable<TemplateModule[View]>>"
+    }
+  }
+}

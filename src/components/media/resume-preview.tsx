@@ -4,12 +4,21 @@ import { motion } from "framer-motion";
 import { Check, Download, X } from "lucide-react";
 import { useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { siteConfig } from "@/config/site";
+import { format as formatMessage } from "@/i18n/format";
 import { useManagedTimeouts } from "@/hooks/use-managed-timeouts";
 import { usePrefersReducedMotion } from "@/hooks/use-media-query";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
-import { mediaDimensions } from "@/portfolio/media";
+import { mediaDimensions } from "@/site/media";
+import type { MediaMessages } from "./messages";
 import styles from "./resume-preview.module.css";
+
+/** The resume's files, as `site.resume` lists them. */
+export type ResumeFiles = {
+  image: string;
+  pdf: string;
+  downloadName: string;
+  docx?: string;
+};
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -40,9 +49,16 @@ const SCROLL_KEYS: Record<string, (page: number) => ScrollToOptions> = {
  * Mount it inside AnimatePresence so it can fade out.
  */
 export function ResumePreview({
+  files,
+  name,
+  messages,
   onClose,
   returnFocus,
 }: {
+  files: ResumeFiles;
+  /** The author's name, on the bar and in the sheet's description. */
+  name: string;
+  messages: MediaMessages;
   onClose: () => void;
   returnFocus?: RefObject<HTMLElement | null>;
 }) {
@@ -52,12 +68,7 @@ export function ResumePreview({
   // A short "Saved" confirms the download, as the printer always did.
   const [saved, setSaved] = useState<string | null>(null);
   const { scheduleTimeout } = useManagedTimeouts();
-  const { image, pdf, downloadName, docx } = siteConfig.resume as {
-    image: string;
-    pdf: string;
-    downloadName: string;
-    docx?: string;
-  };
+  const { image, pdf, downloadName, docx } = files;
   const downloads = [
     { format: "PDF", href: pdf, name: downloadName },
     ...(docx
@@ -93,7 +104,7 @@ export function ResumePreview({
     <motion.dialog
       {...dialogProps}
       className={styles.dialog}
-      aria-label="Resume preview"
+      aria-label={messages.resumePreview}
       // Lenis stays out of the viewer, so its own scroll works natively.
       data-lenis-prevent=""
       initial={{ opacity: reducedMotion ? 1 : 0 }}
@@ -106,7 +117,7 @@ export function ResumePreview({
         data-formats={downloads.length > 1 ? "" : undefined}
         onClick={(event) => event.stopPropagation()}
       >
-        <span className={styles.title}>{siteConfig.identity.name}</span>
+        <span className={styles.title}>{name}</span>
         {downloads.map(({ format, href, name }) => {
           const done = saved === format;
           return (
@@ -115,7 +126,10 @@ export function ResumePreview({
               className={styles.download}
               href={href}
               download={name}
-              aria-label={done ? `${format} saved` : `Download ${format}`}
+              aria-label={formatMessage(
+                done ? messages.formatSaved : messages.downloadFormat,
+                { format },
+              )}
               data-saved={done || undefined}
               onClick={() => {
                 setSaved(format);
@@ -132,10 +146,10 @@ export function ResumePreview({
               )}
               <span className={styles.label}>
                 {done ? (
-                  "Saved"
+                  messages.saved
                 ) : (
                   <>
-                    <span className={styles.verb}>Download </span>
+                    <span className={styles.verb}>{messages.download} </span>
                     {format}
                   </>
                 )}
@@ -148,7 +162,7 @@ export function ResumePreview({
           type="button"
           className={styles.close}
           onClick={onClose}
-          aria-label="Close resume preview"
+          aria-label={messages.closeResumePreview}
         >
           <X size={20} aria-hidden />
         </button>
@@ -160,12 +174,12 @@ export function ResumePreview({
         // pointer.
         tabIndex={0}
         role="region"
-        aria-label="Resume"
+        aria-label={messages.resumeSheet}
       >
         <motion.img
           className={styles.sheet}
           src={image}
-          alt={`${siteConfig.identity.name} resume`}
+          alt={formatMessage(messages.resumeOf, { name })}
           width={size.width}
           height={size.height}
           draggable={false}

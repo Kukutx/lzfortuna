@@ -4,7 +4,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { BlogPostSummary } from "@/blog/types";
-import type { TemplateContext } from "@/core/contracts";
+import type { TemplateContext } from "@/extension";
 import { tagHref } from "@/blog/taxonomy.mjs";
 import { stackLabels } from "./data";
 import * as I from "./icons";
