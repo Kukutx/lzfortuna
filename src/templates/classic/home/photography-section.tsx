@@ -4,11 +4,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { memo, useCallback, useRef, useState } from "react";
 import { CharReveal } from "@/components/motion-text";
 import { GalleryLightbox, PhotoCard } from "@/components/media/gallery";
-import { photographyImages } from "@/content/media";
-import { homeContent } from "@/content/home";
+import { format } from "@/i18n/format";
 import { useMobileViewport } from "@/hooks/use-media-query";
 import { useViewReveal } from "@/hooks/use-view-reveal";
 import { sectionChildVariants, sectionRevealVariants } from "./motion-presets";
+import { useClassicContent } from "../content-provider";
 
 // Keep the entire motion-provider subtree outside modal state updates.
 // Memoizing cards alone does not isolate them from changed motion context.
@@ -17,6 +17,7 @@ const PhotographyContent = memo(function PhotographyContent({
 }: {
   onSelect: (index: number) => void;
 }) {
+  const { photographyIntro, photographs, messages } = useClassicContent();
   const mobile = useMobileViewport();
   const inner = useRef<HTMLDivElement>(null);
   const reveal = useViewReveal(inner);
@@ -31,25 +32,27 @@ const PhotographyContent = memo(function PhotographyContent({
       >
         <motion.div variants={sectionChildVariants}>
           <h2 className="section-label">
-            <CharReveal>Photography</CharReveal>
+            <CharReveal>{messages.photography}</CharReveal>
           </h2>
         </motion.div>
         <motion.p
           variants={sectionChildVariants}
           style={{ fontSize: "1.1rem", marginBottom: "2rem" }}
         >
-          {homeContent.photographyIntro}
+          {photographyIntro}
         </motion.p>
         <motion.div variants={sectionChildVariants} className="captures-grid">
-          {photographyImages.map((image, i) => (
+          {photographs.map((image, i) => (
             <PhotoCard
               key={`${image.src}-${i}`}
               image={image}
-              index={i}
               disableHover={mobile}
               disableParallax={mobile}
               revealOnScroll
-              ariaLabel={`Open photograph ${i + 1} of ${photographyImages.length}`}
+              ariaLabel={format(messages.openPhotograph, {
+                n: i + 1,
+                total: photographs.length,
+              })}
               onClick={() => onSelect(i)}
             />
           ))}
@@ -60,6 +63,7 @@ const PhotographyContent = memo(function PhotographyContent({
 });
 
 export function Photography() {
+  const { photographs, media } = useClassicContent();
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const closeGallery = useCallback(() => setSelectedIndex(null), []);
   return (
@@ -68,7 +72,8 @@ export function Photography() {
       <AnimatePresence>
         {selectedIndex !== null && (
           <GalleryLightbox
-            images={photographyImages}
+            images={photographs}
+            messages={media}
             initialIndex={selectedIndex}
             onClose={closeGallery}
           />

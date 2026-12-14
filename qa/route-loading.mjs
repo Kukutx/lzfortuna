@@ -10,7 +10,7 @@ import { publicationRoutes } from "./blog-routes.mjs";
 const base = process.env.BASE_URL || "http://127.0.0.1:4181";
 const profile = loadQaProfile();
 const routes = (await publicationRoutes()).filter((route) =>
-  ["/", "/blogs", "/brink/privacy"].includes(route),
+  ["/", "/blogs"].includes(route),
 );
 const browser = await chromium.launch({
   executablePath: resolveChromePath(),

@@ -1,6 +1,5 @@
 import "server-only";
-import { siteConfig } from "@/config/site";
-import { resolvePublishedRoutes } from "@/portfolio/publication-policy.mjs";
+import { resolvePublishedRoutes } from "@/site/publication-policy.mjs";
 import { markdownPosts } from "./posts.generated";
 import { buildTagIndex } from "./taxonomy.mjs";
 import { customBlogPosts } from "./custom-posts.generated";
@@ -16,23 +15,15 @@ export function getMarkdownBlogPost(slug: string): MarkdownBlogPost | undefined 
 
 /**
  * The content build already writes only published custom posts. Filtering by
- * the route policy here as well keeps the feature flag authoritative when the
- * generated index and the profile disagree, as in the QA profile sandbox,
+ * the route registry here as well keeps an unregistered page out when the
+ * generated index and the registry disagree, as in the QA profile sandbox,
  * without importing the Markdown build pipeline into every blog route.
  */
-export function getPublishedCustomBlogPosts(): CustomBlogPost[] {
-  const routes = new Set(
-    resolvePublishedRoutes({
-      demoRoutesEnabled: siteConfig.features.demoRoutes,
-    }),
-  );
+function getPublishedCustomBlogPosts(): CustomBlogPost[] {
+  const routes = new Set(resolvePublishedRoutes());
   // Typed here because a profile without custom posts generates an empty list.
   const posts: CustomBlogPost[] = customBlogPosts;
   return posts.filter((post) => routes.has(post.href));
-}
-
-export function getCustomBlogPost(slug: string): CustomBlogPost | undefined {
-  return getPublishedCustomBlogPosts().find((post) => post.slug === slug);
 }
 
 export function getBlogIndexPosts(): BlogPostSummary[] {

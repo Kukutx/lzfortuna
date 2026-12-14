@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import type { TemplateContext } from "@/core/contracts";
+import type { TemplateContext } from "@/extension";
 import styles from "./bottega.module.css";
 import { LocationStrip, SubpageShell } from "./parts";
 import { external, shopOf } from "./shop";
@@ -51,8 +51,9 @@ export default function CatalogPage({ context }: { context: TemplateContext }) {
                       src={category.image}
                       alt=""
                       fill
-                      unoptimized
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      // One column below 40rem, then two and four to a row:
+                      // never wider than 352px from 40rem up.
+                      sizes="(max-width: 639px) calc(100vw - 3rem), 352px"
                     />
                   </div>
                 )}

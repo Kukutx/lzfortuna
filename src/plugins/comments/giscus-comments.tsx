@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { PluginProps } from "@/core/contracts";
+import type { PluginProps } from "@/extension";
 import styles from "./comments.module.css";
 import { discussionLanguage } from "./language.mjs";
 
@@ -29,6 +29,17 @@ function GiscusDiscussion({
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">(
     "idle",
   );
+
+  // GitHub sign-in returns here with `?giscus=<session>`. The widget stores
+  // that session and takes it out of the address when it starts, so start it
+  // at once rather than leave a credential in the address bar until a click.
+  useEffect(() => {
+    if (attempt || !new URL(location.href).searchParams.has("giscus")) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only readable after hydration
+    setStatus("loading");
+    setAttempt(1);
+    container.current?.scrollIntoView({ block: "center" });
+  }, [attempt]);
 
   useEffect(() => {
     if (!attempt || !container.current) return;

@@ -1,0 +1,87 @@
+/* Document-level settings for Tavola only; everything else lives in
+   tavola.module.css. Plugin roots sit outside the template's shell and read
+   the --fw-* tokens from here, per palette. */
+
+/* Fallbacks sized like Figtree and Fraunces, so text keeps its place while
+   the fonts load (see fonts.ts). The overrides are the ones next/font
+   computes for these files against Arial; the sources are Arial and the
+   fonts that share its metrics. */
+@font-face {
+  font-family: "Tavola Sans Fallback";
+  src:
+    local("Arial"), local("ArialMT"), local("Liberation Sans"),
+    local("LiberationSans"), local("Arimo"), local("Helvetica");
+  ascent-override: 95.06%;
+  descent-override: 25.02%;
+  line-gap-override: 0%;
+  size-adjust: 99.94%;
+}
+@font-face {
+  font-family: "Tavola Serif Fallback";
+  src:
+    local("Arial"), local("ArialMT"), local("Liberation Sans"),
+    local("LiberationSans"), local("Arimo"), local("Helvetica");
+  ascent-override: 84.44%;
+  descent-override: 22.02%;
+  line-gap-override: 0%;
+  size-adjust: 115.82%;
+}
+
+/* --fw-font and --fw-heading-font are set to Figtree and Fraunces by the
+   layout (PluginFont). Plugin sections line up with the template's container. */
+html[data-template="tavola"] {
+  --fw-heading-weight: 400;
+  --fw-content-width: 71rem;
+  --fw-content-gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --fw-surface: #fbf7f0;
+  --fw-text: #2a211b;
+  --fw-border: rgb(42 33 27 / 0.16);
+  --fw-accent: #a4432a;
+  --fw-on-accent: #fff8f1;
+  --fw-radius: 14px;
+  background: #f6f0e5;
+  color-scheme: light;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+html[data-template="tavola"]:has([data-tavola-palette="olive"]) {
+  --fw-surface: #f9f8f2;
+  --fw-text: #1f231a;
+  --fw-border: rgb(31 35 26 / 0.16);
+  --fw-accent: #4f5d2a;
+  --fw-on-accent: #f8f8f0;
+  background: #f3f2ea;
+}
+html[data-template="tavola"]:has([data-tavola-palette="night"]) {
+  --fw-surface: #211b17;
+  --fw-text: #f2e9dc;
+  --fw-border: rgb(242 233 220 / 0.16);
+  --fw-accent: #e3a54a;
+  --fw-on-accent: #1a120a;
+  background: #16120f;
+  color-scheme: dark;
+}
+html[data-template="tavola"] body {
+  margin: 0;
+  overflow-x: hidden;
+}
+/* Floating plugins clear the phone booking bar (4rem plus the safe area). */
+@media (max-width: 47.99rem) {
+  html[data-template="tavola"]:has([data-tavola-bar]) {
+    --fw-floating-right: 16px;
+    --fw-floating-bottom-right: calc(4rem + 16px + env(safe-area-inset-bottom));
+    --fw-floating-bottom-center: calc(
+      4rem + 16px + env(safe-area-inset-bottom)
+    );
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-template="tavola"] {
+    scroll-behavior: auto;
+  }
+}
+@media print {
+  html[data-template="tavola"] {
+    background: #ffffff;
+  }
+}

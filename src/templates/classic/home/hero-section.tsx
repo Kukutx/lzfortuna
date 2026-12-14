@@ -16,22 +16,20 @@ import { AboutSection } from "../about-section";
 import { ScrollHint } from "./scroll-hint";
 import { CharReveal } from "@/components/motion-text";
 import { ResumePrinter, type ResumeState } from "@/components/media/resume-printer";
-import { homeContent } from "@/content/home";
-import { workProjects } from "@/content/work";
 import { scrollToElement } from "@/lib/scroll";
-import { portraitImages } from "@/content/media";
+import { mailto } from "@/lib/mailto";
+import { format } from "@/i18n/format";
 import { useMobileViewport } from "@/hooks/use-media-query";
-import { contactOf, mailto, siteConfig } from "@/config/site";
-import { mediaDimensions } from "@/portfolio/media";
-import type { PortfolioRichTextSegment } from "@/portfolio/schema";
+import { mediaDimensions } from "@/site/media";
+import type { SiteRichTextSegment } from "@/site/schema";
+import { useClassicContent } from "../content-provider";
+import type { ClassicContent } from "../content";
 
-const greetings = homeContent.greetings;
 const portraitSizes = "(max-width: 767px) 260px, 340px";
-function portraitProps(index: number) {
-  const src = portraitImages[index];
+function portraitProps(src: string, alt: string) {
   const { props } = getImageProps({
     src,
-    alt: siteConfig.identity.name,
+    alt,
     ...mediaDimensions(src),
     sizes: portraitSizes,
   });
@@ -52,6 +50,7 @@ const GreetingCycle = memo(function GreetingCycle({
   active: boolean;
   reducedMotion: boolean;
 }) {
+  const { greetings } = useClassicContent();
   const [greet, setGreet] = useState(0);
   useEffect(() => {
     if (!active || reducedMotion || greetings.length < 2) return;
@@ -60,7 +59,7 @@ const GreetingCycle = memo(function GreetingCycle({
       2000,
     );
     return () => window.clearInterval(id);
-  }, [active, reducedMotion]);
+  }, [active, reducedMotion, greetings.length]);
   return (
     <span
       className="hero-greeting"
@@ -101,6 +100,7 @@ const PortraitImage = memo(function PortraitImage({
   active: boolean;
   index: number;
 }) {
+  const { portraits, identity } = useClassicContent();
   const [loaded, setLoaded] = useState(false);
   return (
     <>
@@ -123,11 +123,11 @@ const PortraitImage = memo(function PortraitImage({
         )}
       </AnimatePresence>
       <motion.img
-        {...portraitProps(index)}
+        {...portraitProps(portraits[index], identity.name)}
         ref={(image) => {
           if (image?.complete && image.naturalWidth > 0) setLoaded(true);
         }}
-        alt={siteConfig.identity.name}
+        alt={identity.name}
         className="polaroid-photo-image"
         draggable={false}
         loading="eager"
@@ -163,9 +163,12 @@ const PortraitImage = memo(function PortraitImage({
   );
 });
 
-function projectAnchor(id: string | undefined) {
-  if (!id || !siteConfig.features.work) return null;
-  return workProjects.some((project) => project.id === id) ? `work-${id}` : null;
+function projectAnchor(
+  id: string | undefined,
+  { features, projects }: ClassicContent,
+) {
+  if (!id || !features.work) return null;
+  return projects.some((project) => project.id === id) ? `work-${id}` : null;
 }
 
 function goToProject(event: React.MouseEvent<HTMLAnchorElement>, anchor: string) {
@@ -183,15 +186,19 @@ function goToProject(event: React.MouseEvent<HTMLAnchorElement>, anchor: string)
 function RichText({
   segments,
 }: {
-  segments: readonly PortfolioRichTextSegment[];
+  segments: readonly SiteRichTextSegment[];
 }) {
+  const classic = useClassicContent();
   return segments.map((segment, index) => {
     if ("text" in segment) return <Fragment key={index}>{segment.text}</Fragment>;
     const key = `${segment.brand.name}-${index}`;
     const content = (
       <>
-        {/* The name follows as text, so the icon is decorative. */}
-        <img src={segment.brand.icon} alt="" />{" "}
+        {/* The name follows as text, so the icon is decorative. Low fetch
+            priority stops Chrome raising an in-viewport icon (the demo's are
+            0.5-0.85 MB PNGs) to High, where it competes with the portrait
+            and the fonts for the first bytes. */}
+        <img src={segment.brand.icon} alt="" fetchPriority="low" />{" "}
         {segment.brand.name}
       </>
     );
@@ -207,7 +214,7 @@ function RichText({
           {content}
         </a>
       );
-    const anchor = projectAnchor(segment.brand.project);
+    const anchor = projectAnchor(segment.brand.project, classic);
     return anchor ? (
       <a
         className="hero-brand-inline"
@@ -226,6 +233,8 @@ function RichText({
 }
 
 export function Hero() {
+  const content = useClassicContent();
+  const { identity, portraits, contact, messages } = content;
   const heroRef = useRef<HTMLElement>(null);
   const { active, reducedMotion } = useMotionActivity(heroRef);
   const [opening] = useOpening(heroRef, "hero-intro-");
@@ -261,7 +270,7 @@ export function Hero() {
     };
   }, [active, mobile]);
   const next = () => {
-    setPortrait((v) => (v + 1) % portraitImages.length);
+    setPortrait((v) => (v + 1) % portraits.length);
     setPortraitChanges((count) => count + 1);
   };
   return (
@@ -289,7 +298,7 @@ export function Hero() {
                     reducedMotion={reducedMotion}
                   />
                   <CharReveal delay={0.35} intro className="hero-main-text">
-                    {`I'm ${siteConfig.identity.name}`}
+                    {format(messages.intro, { name: identity.name })}
                   </CharReveal>{" "}
                   <span className="hero-wave" aria-hidden>
                     👋
@@ -297,10 +306,10 @@ export function Hero() {
                 </h1>
                 <div className="hero-bio">
                   <p className="hero-role-line">
-                    <RichText segments={homeContent.hero.roleLine} />
+                    <RichText segments={content.roleLine} />
                   </p>
                   <p className="hero-summary">
-                    <RichText segments={homeContent.hero.summary} />
+                    <RichText segments={content.summary} />
                   </p>
                 </div>
                 <div id="profile-actions">
@@ -312,10 +321,7 @@ export function Hero() {
                         <motion.a
                           layout
                           className="say-hi-button"
-                          href={mailto(
-                            contactOf(siteConfig).email,
-                            contactOf(siteConfig).hiSubject,
-                          )}
+                          href={mailto(contact.email, contact.hiSubject)}
                           initial={{ opacity: 0, scale: 0.96 }}
                           animate={{ opacity: 1, scale: 1 }}
                           exit={{ opacity: 0, scale: 0.96 }}
@@ -328,12 +334,18 @@ export function Hero() {
                                 }
                           }
                         >
-                          Say hi <span aria-hidden>👋</span>
+                          {messages.sayHi} <span aria-hidden>👋</span>
                         </motion.a>
                       )}
                     </AnimatePresence>
-                    {siteConfig.resume.enabled && (
-                      <ResumePrinter state={resume} setState={setResume} />
+                    {content.resume && (
+                      <ResumePrinter
+                        state={resume}
+                        setState={setResume}
+                        files={content.resume}
+                        name={identity.name}
+                        messages={content.media}
+                      />
                     )}
                   </div>
                 </div>
@@ -344,7 +356,10 @@ export function Hero() {
                   role="button"
                   tabIndex={0}
                   // The name starts with the caption the card shows (WCAG 2.5.3).
-                  aria-label={`me_0${portrait + 1}.jpeg. Show next portrait, photo ${portrait + 1} of ${portraitImages.length}.`}
+                  aria-label={format(messages.portrait, {
+                    n: portrait + 1,
+                    total: portraits.length,
+                  })}
                   initial={false}
                   animate={{ opacity: 1, scale: 1, rotate: 6, y: 0 }}
                   // As on the original site, hover and its return settle
@@ -419,7 +434,7 @@ export function Hero() {
             </div>
           </div>
         </div>
-        {siteConfig.features.about && <StableAboutSection />}
+        {content.features.about && <StableAboutSection />}
       </div>
     </section>
   );

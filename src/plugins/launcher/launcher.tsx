@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -16,11 +16,13 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { House } from "lucide-react";
-import type { PluginProps } from "@/core/contracts";
+import type { PluginProps } from "@/extension";
+import { usePagePath } from "@/hooks/use-page-path";
+import { localizeHref, splitPathname } from "@/i18n/site";
 import {
   claimFloatingPanel,
   useFloatingSurface,
-} from "@/core/floating-surfaces";
+} from "@/extension/floating-surfaces";
 import { launcherCopy } from "./copy";
 import { layoutFan, type FanLayout } from "./fan";
 import { ItemIcon } from "./icons";
@@ -55,6 +57,16 @@ function localPath(href: string) {
   return href.startsWith("/") && !href.startsWith("//");
 }
 
+/** Whether a link is the page itself: the same address, without a hash or
+ * query, once the language prefix is set aside. */
+function isPage(href: string, pathname: string) {
+  return (
+    localPath(href) &&
+    !/[?#]/.test(href) &&
+    splitPathname(href).pathname === pathname
+  );
+}
+
 function Launcher({ options, context }: PluginProps<LauncherOptions>) {
   const {
     label,
@@ -67,7 +79,7 @@ function Launcher({ options, context }: PluginProps<LauncherOptions>) {
   } = { ...optionDefaults, ...options };
   const text = launcherCopy(context.locale);
   const name = label ?? text.label;
-  const pathname = usePathname();
+  const { language, pathname } = usePagePath();
   const router = useRouter();
   const menuId = useId();
   const pluginPages = context.pages;
@@ -79,7 +91,7 @@ function Launcher({ options, context }: PluginProps<LauncherOptions>) {
       list.push({
         key: "home",
         label: launcherCopy(locale).home,
-        href: "/",
+        href: localizeHref("/", language),
         icon: <House aria-hidden="true" />,
         external: false,
         current: false,
@@ -95,20 +107,20 @@ function Launcher({ options, context }: PluginProps<LauncherOptions>) {
           href: page.href,
           icon: page.icon ?? <ItemIcon name="link" />,
           external: false,
-          current: pathname === page.href,
+          current: isPage(page.href, pathname),
         });
     links.forEach((item, index) =>
       list.push({
         key: `item:${index}`,
         label: item.label,
-        href: item.href,
+        href: localizeHref(item.href, language),
         icon: <ItemIcon name={item.icon} />,
         external: /^https:/.test(item.href),
-        current: localPath(item.href) && pathname === item.href,
+        current: isPage(item.href, pathname),
       }),
     );
     return list;
-  }, [home, pages, links, pluginPages, pathname, locale]);
+  }, [home, pages, links, pluginPages, pathname, language, locale]);
 
   // The fan belongs to the page it was opened on, so navigating closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);

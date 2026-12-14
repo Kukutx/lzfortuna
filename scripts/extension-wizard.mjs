@@ -1,6 +1,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { loadCatalog, resolveExtensions } from "../src/core/extensions.mjs";
+import {
+  loadCatalog,
+  missingProfileBlocks,
+  resolveExtensions,
+} from "../src/core/extensions.mjs";
+import { fillFromSample, readTemplateSample } from "./template-sample.mjs";
 
 /** Shared by the existing personalization flow; plugin options are public JSON. */
 export async function configureExtensions(rl, profile, root) {
@@ -12,9 +17,32 @@ export async function configureExtensions(rl, profile, root) {
   for (;;) {
     const current = profile.template?.id ?? "classic";
     const id = (await rl.question(`Template [${current}]: `)).trim() || current;
-    if (!catalog.templates.some((item) => item.id === id)) {
+    const template = catalog.templates.find((item) => item.id === id);
+    if (!template) {
       console.log("Choose a listed template id.");
       continue;
+    }
+    // A store template needs its content block (a menu, the locations)
+    // before anything can be published; its sample is a place to start.
+    const missing = missingProfileBlocks(profile, template);
+    if (missing.length) {
+      const sample = readTemplateSample(root, id);
+      const needs = `${template.name} needs ${missing.join(", ")}, which this profile does not have yet.`;
+      if (!sample) {
+        console.log(
+          `${needs} Add it to site.json first (docs/CONTENT-BLOCKS.md), or choose another template.`,
+        );
+        continue;
+      }
+      const answer = (
+        await rl.question(
+          `${needs}\nStart from ${template.name}'s sample content, to replace in site.json later? [Y/n]: `,
+        )
+      )
+        .trim()
+        .toLowerCase();
+      if (answer && !["y", "yes"].includes(answer)) continue;
+      Object.assign(profile, fillFromSample(profile, sample, id));
     }
     profile.template = { id, settings: profile.template?.settings ?? {} };
     const optionsPath = (

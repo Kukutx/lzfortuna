@@ -1,0 +1,494 @@
+{
+  "id": "locanda",
+  "name": "Locanda",
+  "description": "A warm site for a B&B, guesthouse, agriturismo or small hotel: the rooms with their pictures and prices, what the house offers, arrival times and house notes, places nearby, guests' words, answers to common questions and a button to ask for dates on every page.",
+  "translations": {
+    "it": {
+      "description": "Un sito accogliente per B&B, affittacamere, agriturismi e piccoli hotel: le camere con foto e prezzi, i servizi della casa, gli orari di arrivo e partenza, le cose da sapere, i dintorni, le parole degli ospiti, le domande frequenti e su ogni pagina il pulsante per chiedere la disponibilità."
+    },
+    "zh": {
+      "description": "给民宿、家庭旅馆、农庄和小酒店的温暖网站：带照片和价格的房间、设施与服务、入住退房时间和须知、周边景点、住客评价、常见问题，每页都能查询空房。"
+    }
+  },
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "category": "store",
+  "requires": ["store"],
+  "entries": {
+    "Layout": "layout.tsx",
+    "Home": "home.tsx",
+    "BlogIndex": "blog-index.tsx",
+    "BlogPost": "blog-post.tsx",
+    "BlogTag": "blog-tag.tsx",
+    "NotFound": "not-found.tsx"
+  },
+  "pages": [
+    {
+      "id": "rooms",
+      "entry": "rooms.tsx",
+      "path": "rooms",
+      "pathOption": "roomsPath",
+      "requires": "template.settings.locanda.rooms"
+    }
+  ],
+  "slots": ["site.top", "site.floating", "site.footer", "article.after"],
+  "sections": [
+    "home",
+    "rooms",
+    "house",
+    "stay",
+    "around",
+    "gallery",
+    "quotes",
+    "faq",
+    "stores",
+    "contact"
+  ],
+  "preview": "preview.webp",
+  "optionsSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "description": "Interface wording follows the site locale: Italian for it-*, Chinese for zh-*, English otherwise (see copy.ts). Every entry can be overridden under labels.",
+    "properties": {
+      "roomsPath": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "description": "Address of the rooms page, without slashes, such as camere. Default: rooms."
+      },
+      "palette": {
+        "enum": ["linen", "clay", "night"],
+        "description": "linen: warm white and olive. clay: pale sand and terracotta. night: deep blue-black with warm brass. Default: linen."
+      },
+      "reserveHref": {
+        "type": "string",
+        "pattern": "^(https://|tel:|mailto:|#[a-z][a-z0-9-]*$|/)",
+        "maxLength": 500,
+        "description": "Where \"Check availability\" leads. Default: the booking plugin's form when it is enabled, otherwise WhatsApp with a message already started, otherwise a call."
+      },
+      "lodgingType": {
+        "enum": [
+          "BedAndBreakfast",
+          "Hotel",
+          "Hostel",
+          "Motel",
+          "Resort",
+          "Campground",
+          "VacationRental",
+          "LodgingBusiness"
+        ],
+        "description": "What search engines are told the place is (a schema.org type). An agriturismo or affittacamere is LodgingBusiness. Default: BedAndBreakfast."
+      },
+      "priceRange": {
+        "type": "string",
+        "maxLength": 10,
+        "description": "Price level for search engines, such as €€."
+      },
+      "heroImage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["src", "alt"],
+        "properties": {
+          "src": {
+            "type": "string",
+            "pattern": "^/[^/]",
+            "maxLength": 300,
+            "description": "A picture under public/, such as /assets/house/garden.jpg."
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "What the picture shows, for readers who cannot see it."
+          }
+        },
+        "description": "The picture across the top of the home page. Without one, the opening is set in type."
+      },
+      "intro": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text"],
+        "description": "A few lines about the house, under its name on the home page.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1200,
+            "minLength": 1
+          }
+        }
+      },
+      "rooms": {
+        "type": "array",
+        "maxItems": 24,
+        "uniqueBy": "id",
+        "description": "The rooms or apartments. With at least one, the home page shows them and the rooms page is published.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "name"],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$",
+              "description": "Also the room's anchor on the rooms page, such as /camere#fico."
+            },
+            "name": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "summary": {
+              "type": "string",
+              "maxLength": 500,
+              "description": "One or two sentences about the room."
+            },
+            "guests": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "description": "How many guests it sleeps."
+            },
+            "beds": {
+              "type": "string",
+              "maxLength": 120,
+              "description": "Such as “a double bed and a sofa bed”."
+            },
+            "size": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000,
+              "description": "Floor area in square metres."
+            },
+            "features": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              "description": "Short facts, such as “Private bathroom” or “Garden view”."
+            },
+            "price": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "As guests should read it, such as “from €95 a night”."
+            },
+            "priceNote": {
+              "type": "string",
+              "maxLength": 160,
+              "description": "Such as “breakfast included, tourist tax excluded”."
+            },
+            "images": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["src", "alt"],
+                "properties": {
+                  "src": {
+                    "type": "string",
+                    "pattern": "^/[^/]",
+                    "maxLength": 300,
+                    "description": "A picture under public/, such as /assets/house/garden.jpg."
+                  },
+                  "alt": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "description": "What the picture shows, for readers who cannot see it."
+                  }
+                }
+              },
+              "description": "The first is the room's main picture."
+            }
+          }
+        }
+      },
+      "amenities": {
+        "type": "array",
+        "maxItems": 24,
+        "description": "What the house offers, each with an icon.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label"],
+          "properties": {
+            "label": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "detail": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "icon": {
+              "enum": [
+                "wifi",
+                "breakfast",
+                "parking",
+                "garden",
+                "terrace",
+                "pool",
+                "air-conditioning",
+                "heating",
+                "pets",
+                "accessible",
+                "bikes",
+                "kitchen",
+                "family",
+                "ev-charging",
+                "spa",
+                "view"
+              ],
+              "description": "Without one, a plain mark."
+            }
+          }
+        }
+      },
+      "stay": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Arrival and departure times and the notes guests need, such as the tourist tax.",
+        "properties": {
+          "checkIn": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Such as 15:00–20:00."
+          },
+          "checkOut": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Such as by 10:30."
+          },
+          "notes": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "maxLength": 300,
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "around": {
+        "type": "array",
+        "maxItems": 12,
+        "description": "Places worth the trip nearby, with how far they are.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "distance": {
+              "type": "string",
+              "maxLength": 60,
+              "description": "Such as “12 minutes on foot”."
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        }
+      },
+      "gallery": {
+        "type": "array",
+        "maxItems": 12,
+        "description": "Pictures of the house and its surroundings.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["src", "alt"],
+          "properties": {
+            "src": {
+              "type": "string",
+              "pattern": "^/[^/]",
+              "maxLength": 300,
+              "description": "A picture under public/, such as /assets/house/garden.jpg."
+            },
+            "alt": {
+              "type": "string",
+              "maxLength": 300,
+              "description": "What the picture shows, for readers who cannot see it."
+            },
+            "caption": {
+              "type": "string",
+              "maxLength": 140
+            }
+          }
+        }
+      },
+      "quotes": {
+        "type": "array",
+        "maxItems": 6,
+        "description": "Short words from guests. An empty list hides the section.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text", "author"],
+          "properties": {
+            "text": {
+              "type": "string",
+              "maxLength": 400,
+              "minLength": 1
+            },
+            "author": {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            "source": {
+              "type": "string",
+              "maxLength": 80
+            }
+          }
+        }
+      },
+      "faqs": {
+        "type": "array",
+        "maxItems": 12,
+        "description": "Questions guests ask before booking, each opening to its answer; also given to search engines as FAQPage data.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["question", "answer"],
+          "properties": {
+            "question": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "answer": {
+              "type": "string",
+              "maxLength": 1200,
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "legal": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Details for the footer. Italian businesses show their VAT number (P.IVA); Italian accommodation shows its national code (CIN, DL 145/2023 art. 13-ter) wherever it is advertised, and the regional code (CIR) where the region has one.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "vat": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "registry": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "cin": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{6,20}$",
+            "description": "Codice Identificativo Nazionale, such as IT012345C2ABCDEF12."
+          },
+          "cir": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Codice Identificativo Regionale, in the form the region gives it."
+          }
+        }
+      },
+      "labels": {
+        "type": "object",
+        "description": "Interface wording. {count}, {size} and {year} are filled in.",
+        "propertyNames": {
+          "enum": [
+            "skipToContent",
+            "mainNavigation",
+            "mobileNavigation",
+            "footerNavigation",
+            "footerExplore",
+            "quickContact",
+            "openMenu",
+            "closeMenu",
+            "backToHomeLabel",
+            "navRooms",
+            "navHouse",
+            "navStay",
+            "navAround",
+            "navVisit",
+            "navContact",
+            "navWriting",
+            "book",
+            "bookShort",
+            "bookRoom",
+            "bookMessage",
+            "call",
+            "whatsapp",
+            "email",
+            "roomsEyebrow",
+            "roomsTitle",
+            "allRooms",
+            "guests",
+            "oneGuest",
+            "size",
+            "roomPhotos",
+            "houseEyebrow",
+            "amenitiesTitle",
+            "stayEyebrow",
+            "stayTitle",
+            "checkIn",
+            "checkOut",
+            "houseRules",
+            "aroundEyebrow",
+            "aroundTitle",
+            "galleryEyebrow",
+            "galleryTitle",
+            "quotesEyebrow",
+            "faqEyebrow",
+            "visitEyebrow",
+            "visitTitle",
+            "reception",
+            "address",
+            "phone",
+            "closed",
+            "directions",
+            "addressPending",
+            "contactEyebrow",
+            "contactTitle",
+            "contactText",
+            "follow",
+            "cookieSettings",
+            "writeToUs",
+            "vatLabel",
+            "cinLabel",
+            "cirLabel",
+            "copyright",
+            "allArticles",
+            "articleTopics",
+            "allTopics",
+            "noArticles",
+            "minRead",
+            "onThisPage",
+            "backToTop",
+            "notFoundEyebrow",
+            "notFoundTitle",
+            "notFoundText",
+            "notFoundHome"
+          ]
+        },
+        "additionalProperties": {
+          "type": "string",
+          "maxLength": 400
+        }
+      }
+    }
+  }
+}

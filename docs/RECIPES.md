@@ -10,7 +10,7 @@ Put artwork in:
 content/assets/portfolio/projects/my-app/
 ```
 
-Add an item to `portfolio.json > projects`:
+Add an item to `site.json > projects`:
 
 ```json
 {
@@ -57,7 +57,7 @@ Keep the store's order and give each screen its own alt text describing what it 
 
 ## Add photography
 
-Put originals under `content/assets/portfolio/photography/`, then append to `portfolio.json > photography.images`:
+Put originals under `content/assets/portfolio/photography/`, then append to `site.json > photography.images`:
 
 ```json
 {
@@ -102,7 +102,7 @@ Set `draft: true` to keep the post out of routes, sitemap, index, browser QA, an
 
 ## Customize the Blog heading
 
-`portfolio.json > blog` supports a plain default:
+`site.json > blog` supports a plain default:
 
 ```json
 {
@@ -130,7 +130,7 @@ For an editorial heading with highlights:
 
 ## Replace the resume
 
-Point `portfolio.json` at the two resume files and keep `features.resume: true`:
+Point `site.json` at the two resume files and keep `features.resume: true`:
 
 ```json
 {
@@ -167,7 +167,7 @@ Set the corresponding `features` flag to `false`. Disabled content stays in the 
 
 ## Deploy
 
-Set `site.origin` in `portfolio.json` to the real production origin, then run:
+Set `site.origin` in `site.json` to the real production origin, then run:
 
 ```bash
 npm run build

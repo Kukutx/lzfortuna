@@ -1,0 +1,254 @@
+{
+  "site": {
+    "identity": {
+      "name": "Osteria Vespertina",
+      "firstName": "Vespertina",
+      "initials": "OV",
+      "role": "Cucina di stagione e vini del territorio",
+      "company": "",
+      "locale": "it-IT"
+    },
+    "location": {
+      "timeZone": "Europe/Rome",
+      "timeZoneLabel": "CET"
+    }
+  },
+  "hero": {
+    "roleLine": [
+      {
+        "text": "Cucina di stagione e vini del territorio"
+      }
+    ],
+    "summary": [
+      {
+        "text": "Una piccola osteria nel centro storico: pasta tirata a mano ogni mattina, pesce del giorno e una cantina di vini delle colline intorno."
+      }
+    ]
+  },
+  "store": {
+    "tagline": "Pasta fresca, pesce del giorno e vini delle nostre colline",
+    "contact": {
+      "phone": "+390000000000",
+      "displayPhone": "000 000 0000",
+      "whatsapp": "+390000000000",
+      "links": [
+        {
+          "label": "Instagram @osteriavespertina",
+          "href": "https://example.com/osteriavespertina"
+        }
+      ]
+    },
+    "locations": [
+      {
+        "id": "centro",
+        "name": "Osteria Vespertina",
+        "tagline": "Trenta coperti sotto le volte di un vecchio frantoio",
+        "street": "Vicolo del Pozzo, 7",
+        "postalCode": "12345",
+        "city": "Valfiorita",
+        "region": "VF",
+        "country": "IT",
+        "openingHours": [
+          {
+            "days": ["tu", "we", "th", "fr", "sa", "su"],
+            "opens": "12:30",
+            "closes": "14:30"
+          },
+          {
+            "days": ["tu", "we", "th", "fr", "sa"],
+            "opens": "19:30",
+            "closes": "23:00"
+          }
+        ],
+        "primary": true,
+        "note": "Per gruppi oltre le otto persone e per cene private chiamaci: apriamo anche la sala della cantina."
+      }
+    ]
+  },
+  "template": {
+    "settings": {
+      "tavola": {
+        "cuisine": ["Cucina ligure", "Pesce"],
+        "priceRange": "€€",
+        "story": {
+          "title": "Dal 1987, la stessa cucina di casa",
+          "text": "Abbiamo aperto la Vespertina in un vecchio frantoio, con sei tavoli e il menu scritto a mano. Oggi i tavoli sono quindici, ma la pasta la tiriamo ancora ogni mattina e il pesce arriva dal porto prima di mezzogiorno.\n\nLa carta cambia con le stagioni e con quello che portano i produttori della valle. I vini vengono quasi tutti da cantine che conosciamo per nome.",
+          "signature": "Anna e Marco"
+        },
+        "quotes": [
+          {
+            "text": "I pansoti con la salsa di noci valgono da soli il viaggio.",
+            "author": "Giulia R.",
+            "source": "Ospite"
+          },
+          {
+            "text": "Servizio attento, porzioni generose e una carta dei vini sorprendente per un posto così piccolo.",
+            "author": "Luca M.",
+            "source": "Ospite"
+          },
+          {
+            "text": "Una cucina onesta, che non ha bisogno di effetti speciali.",
+            "author": "Guida delle osterie",
+            "source": "Edizione locale"
+          }
+        ],
+        "menu": {
+          "intro": "Cuciniamo con quello che offre la stagione: la carta cambia spesso, chiedici sempre i piatti del giorno.",
+          "note": "Coperto 2,50 €. Su richiesta prepariamo piatti senza glutine: avvisaci al momento della prenotazione.",
+          "sections": [
+            {
+              "id": "antipasti",
+              "title": "Antipasti",
+              "items": [
+                {
+                  "name": "Acciughe ripiene",
+                  "description": "Acciughe del golfo ripiene di erbe e pecorino, fritte leggere.",
+                  "price": 12,
+                  "allergens": ["fish", "gluten", "eggs", "milk"],
+                  "featured": true
+                },
+                {
+                  "name": "Torta di verdure",
+                  "description": "Sfoglia sottile con bietole, borragine e prescinseua.",
+                  "price": 9,
+                  "tags": ["vegetarian", "seasonal"],
+                  "allergens": ["gluten", "milk", "eggs"]
+                },
+                {
+                  "name": "Frittura di calamari",
+                  "description": "Con maionese al limone.",
+                  "price": 14,
+                  "tags": ["frozen"],
+                  "allergens": ["molluscs", "gluten", "eggs"]
+                }
+              ]
+            },
+            {
+              "id": "primi",
+              "title": "Primi",
+              "note": "Pasta fresca tirata a mano ogni mattina.",
+              "items": [
+                {
+                  "name": "Pansoti con salsa di noci",
+                  "description": "Ravioli di erbe di campo, salsa di noci e maggiorana.",
+                  "price": 15,
+                  "tags": ["vegetarian", "signature"],
+                  "allergens": ["gluten", "eggs", "milk", "nuts"],
+                  "featured": true
+                },
+                {
+                  "name": "Trofie al pesto",
+                  "description": "Pesto al mortaio, patate e fagiolini.",
+                  "price": 13,
+                  "tags": ["vegetarian"],
+                  "allergens": ["gluten", "milk", "nuts"]
+                },
+                {
+                  "name": "Tagliolini al nero con gamberi",
+                  "description": "Gamberi rossi, pomodorini e scorza di limone.",
+                  "price": 19,
+                  "tags": ["new"],
+                  "allergens": ["gluten", "eggs", "crustaceans", "molluscs"],
+                  "featured": true
+                },
+                {
+                  "name": "Minestrone alla genovese",
+                  "description": "Con un cucchiaio di pesto, servito tiepido.",
+                  "price": 11,
+                  "tags": ["vegan", "seasonal"],
+                  "allergens": ["celery", "nuts"]
+                }
+              ]
+            },
+            {
+              "id": "secondi",
+              "title": "Secondi",
+              "items": [
+                {
+                  "name": "Pesce del giorno al forno",
+                  "description": "Con patate, olive taggiasche e pinoli.",
+                  "price": 6,
+                  "priceNote": "/ hg",
+                  "allergens": ["fish", "nuts"]
+                },
+                {
+                  "name": "Coniglio alla ligure",
+                  "description": "Brasato con olive, pinoli ed erbe aromatiche.",
+                  "price": 18,
+                  "tags": ["signature"],
+                  "allergens": ["celery", "sulphites", "nuts"]
+                },
+                {
+                  "name": "Cima alla genovese",
+                  "description": "Servita fredda con salsa verde.",
+                  "price": 16,
+                  "allergens": ["eggs", "milk", "gluten"]
+                }
+              ]
+            },
+            {
+              "id": "dolci",
+              "title": "Dolci",
+              "items": [
+                {
+                  "name": "Latte dolce fritto",
+                  "description": "Crema fritta con zucchero e cannella.",
+                  "price": 7,
+                  "allergens": ["milk", "eggs", "gluten"]
+                },
+                {
+                  "name": "Sorbetto al limone",
+                  "description": "Con limoni della riviera.",
+                  "price": 6,
+                  "tags": ["vegan", "gluten-free"]
+                }
+              ]
+            },
+            {
+              "id": "vini",
+              "title": "Vini al calice",
+              "note": "La carta completa è in sala.",
+              "items": [
+                {
+                  "name": "Vermentino",
+                  "description": "Colli di Luni, bianco fresco e sapido.",
+                  "prices": [
+                    {
+                      "label": "Calice",
+                      "price": 6
+                    },
+                    {
+                      "label": "Bottiglia",
+                      "price": 26
+                    }
+                  ],
+                  "allergens": ["sulphites"]
+                },
+                {
+                  "name": "Rossese di Dolceacqua",
+                  "description": "Rosso leggero, da servire fresco.",
+                  "prices": [
+                    {
+                      "label": "Calice",
+                      "price": 7
+                    },
+                    {
+                      "label": "Bottiglia",
+                      "price": 30
+                    }
+                  ],
+                  "allergens": ["sulphites"]
+                }
+              ]
+            }
+          ]
+        },
+        "legal": {
+          "name": "Osteria Vespertina S.n.c. di Rossi Anna & C.",
+          "vat": "00000000000",
+          "registry": "REA VF-000000"
+        }
+      }
+    }
+  }
+}

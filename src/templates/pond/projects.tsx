@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { notFound } from "next/navigation";
-import type { TemplateContext } from "@/core/contracts";
+import type { TemplateContext } from "@/extension";
 import { enabledProjects, pondLabels } from "./data";
 import { Shell } from "./shell";
 import s from "./pond.module.css";

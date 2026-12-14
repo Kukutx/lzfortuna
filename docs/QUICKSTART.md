@@ -24,13 +24,13 @@ The branch names come from `governance/branch-policy.json`. A copy of the projec
 Then edit the authoring surfaces directly:
 
 ```text
-portfolio.json
+site.json
 content/assets/portfolio/
 content/blogs/
 content/resume/            optional, see RECIPES.md
 ```
 
-Do not edit `public/portfolio/` or `src/portfolio/*.generated.ts`. They are generated publication output.
+Do not edit `public/portfolio/` or `src/site/*.generated.ts`. They are generated publication output.
 
 ## 3. Choose a template and start development
 
@@ -49,19 +49,19 @@ npm run dev
 
 Open `http://localhost:3000`.
 
-Development watches `portfolio.json`, portfolio assets, Markdown posts, the custom-blog registry, the schema, and the route registry. Valid changes are rebuilt atomically while Next dev keeps running. If a content edit is invalid, FolioWeave prints the validation error and keeps serving the last valid generated output.
+Development watches `site.json`, portfolio assets, Markdown posts, the custom-blog registry, the schema, and the route registry. Valid changes are rebuilt atomically while Next dev keeps running. If a content edit is invalid, FolioWeave prints the validation error and keeps serving the last valid generated output.
 
-Stop development before switching templates or enabling plugins, then restart it so generated imports and security headers agree. See [TEMPLATES.md](TEMPLATES.md) for selection options and [PLUGINS.md](PLUGINS.md) for music and comments.
+Stop development before switching templates or enabling plugins, then restart it so generated imports and security headers agree. See [TEMPLATES.md](TEMPLATES.md) for selection options and [PLUGINS.md](PLUGINS.md) for the plugins and their settings.
 
 ## 4. Replace the starter content
 
 The common edits are:
 
-- identity, location, links, SEO, feature switches: `portfolio.json`
+- identity, location, links, SEO, feature switches: `site.json`
 - portraits, project art, photography, resume, blog media: `content/assets/portfolio/`
 - articles: `content/blogs/*.md`
-- projects: `portfolio.json > projects`
-- About timeline/story: `portfolio.json > about`
+- projects: `site.json > projects`
+- About timeline/story: `site.json > about`
 
 Image dimensions are measured automatically. Use browser paths such as `/portfolio/projects/my-app/main.webp`; the source file belongs under `content/assets/portfolio/projects/my-app/main.webp`.
 

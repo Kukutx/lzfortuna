@@ -27,14 +27,14 @@ src/
 scripts/
 qa/ shared checks and demo baselines
 docs/
-portfolio.schema.json
-governance/demo-portfolio.json
+site.schema.json
+governance/demo-site.json
 ```
 
 The personal branch owns the author-specific surface:
 
 ```text
-portfolio.json
+site.json
 content/assets/portfolio/
 content/blogs/
 content/resume/
@@ -44,15 +44,15 @@ qa/baselines/personal/
 Generated TypeScript and `public/portfolio/` are rebuilt from those inputs. Do
 not hand-maintain generated publication output.
 
-`npm run qa:boundary` enforces both profile ownership and the reusable-core/demo
-layering rule. Reusable modules must not depend on `src/demo/`.
+`npm run qa:boundary` enforces profile ownership and keeps the example profile
+free of real products, brands and people.
 
 ## Branch and content boundaries
 
 | Ownership                                  | main / develop                 | personal                  |
 | ------------------------------------------ | ------------------------------ | ------------------------- |
 | App, schema, scripts, QA, docs             | reusable implementation        | shared improvements       |
-| portfolio.json                             | governance/demo-portfolio.json | personal profile          |
+| site.json                                  | governance/demo-site.json      | personal profile          |
 | content/assets/portfolio/, content/blogs/  | shared README files only       | author media and posts    |
 | content/resume/                            | README and example source only | resume source and lock    |
 | Generated profile, media and article files | regenerated from demo          | regenerated from personal |
@@ -63,8 +63,8 @@ layering rule. Reusable modules must not depend on `src/demo/`.
 those profiles on separate branches prevents personal content from becoming the
 default template; it does not make that content confidential.
 
-Run `npm run qa:boundary` to classify profile changes and verify that reusable
-source does not depend on `src/demo/`. On `personal`, the check compares the net
+Run `npm run qa:boundary` to classify profile changes and verify that the
+example profile stays neutral. On `personal`, the check compares the net
 tree with `main` and fails if any reusable path exists only on the personal
 branch. CI fetches the relevant shared base explicitly, so this check cannot
 silently fall back to an empty shallow-clone comparison. Promote shared patches
@@ -87,9 +87,9 @@ merge itself re-validates the deployed revision with the full suites.
 
 All content producers use `npm run content:build`. Publication re-checks the
 branch/profile boundary immediately before generated outputs are replaced, so the
-canonical Demo cannot be published over `personal` even if `portfolio.json` is
-accidentally replaced. Never copy `governance/demo-portfolio.json` over the real
-`portfolio.json`, even temporarily; use `npm run qa:profiles` or
+canonical Demo cannot be published over `personal` even if `site.json` is
+accidentally replaced. Never copy `governance/demo-site.json` over the real
+`site.json`, even temporarily; use `npm run qa:profiles` or
 `npm run qa:visual-fixtures` for alternate-profile QA. FolioWeave uses one
 top-level project directory only: do not create sibling verification, cleanup,
 artifact, or Git-worktree directories. Temporary QA state stays under ignored
@@ -163,20 +163,22 @@ If a future use case genuinely requires confidential author content, use a real
 access boundary such as a private repository or private storage for that content.
 That is optional and is not part of the current FolioWeave topology.
 
-## Forks and downstream portfolios
+## Sites in their own repositories
 
-Other users can fork or clone `main`, create a `personal` branch, and run
-`npm run personalize` there. The core branches accept only the canonical demo
-profile. Pulling
-upstream changes remains a normal Git integration task; preserve author-owned
-inputs when resolving schema/content conflicts and regenerate outputs afterward.
+Every delivered site, a client's included, lives in a repository of its own
+with the same layout: `main` at a framework release and `personal` for the
+site, with the framework as a fetch-only `upstream`.
+`npm run folio -- site create` starts one and `npm run folio -- site upgrade`
+moves it to a newer release. See [SITES.md](SITES.md). A fork made by hand
+works the same way once it has those two branches.
 
-## Demo code and licensing
+## Example profile and licensing
 
-Branded/example route implementation is isolated under `src/demo/`. Thin Next.js
-route entries sit together in the `src/app/(demo)/` route group because App
-Router routes are filesystem owned. `features.demoRoutes: false` removes demo routes from publication, sitemap,
-navigation, and browser targets while leaving example source available.
+The example profile is content: `governance/demo-site.json` plus artwork
+that `scripts/demo-art.mjs` draws from shapes into `public/assets/showcase/`.
+It ships no example routes and no third-party product, brand, photograph or
+likeness; `qa/demo-boundary.test.mjs` checks the artwork against its generator
+and the profile and reusable source against a list of retired third-party names.
 
 The MIT license covers software and documentation, not automatically every
 photograph, logo, trademark, font, resume, or product screenshot. Review

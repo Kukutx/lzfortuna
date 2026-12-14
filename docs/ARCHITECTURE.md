@@ -1,6 +1,6 @@
 # Content, publication and interaction contracts
 
-FolioWeave is a single application with a shared publication core, selectable templates, local plugins and separately owned author content. Profiles without explicit extension settings select Classic with no plugins. The other built-in templates are Refract Light and Refract Dark. See [TEMPLATES.md](TEMPLATES.md), [REFRACT.md](REFRACT.md), and [PLUGINS.md](PLUGINS.md).
+FolioWeave is a single application with a shared publication core, selectable templates, local plugins and separately owned author content. Profiles without explicit extension settings select Classic with no plugins. [TEMPLATES.md](TEMPLATES.md) lists the other built-in templates, and `npm run folio -- templates` reads the same catalog from their manifests. See also [REFRACT.md](REFRACT.md) and [PLUGINS.md](PLUGINS.md).
 
 ## Template ownership
 
@@ -12,7 +12,7 @@ reading another template's configuration or importing another project's app root
 
 Classic owns its editorial composition under `src/templates/classic/`. Refract
 Light and Refract Dark have separate manifest directories and share their scene,
-content adapter, and views under `src/components/refract/`. Their palette is fixed
+content adapter, and views under `src/templates/_refract/`. Their palette is fixed
 by the selected entry; it is not a stored visitor theme. Scene geometry and
 interaction fixes apply to both styles through the shared implementation.
 
@@ -28,7 +28,7 @@ control a template's native navigation or Canvas lifecycle.
 
 ## One authoring and build workflow
 
-Edit `portfolio.json`, Markdown in `content/blogs/`, original files in
+Edit `site.json`, Markdown in `content/blogs/`, original files in
 `content/assets/portfolio/`, and optionally the resume source in
 `content/resume/`. URLs remain `/portfolio/...`; source filesystem paths
 are not browser URLs. `public/portfolio/` is ignored, generated output, never an
@@ -100,15 +100,15 @@ both the lock and recovery files and rejects subsequent writers.
 
 ## One route policy
 
-`src/portfolio/routes.json` registers hand-authored pages. Add a route there and
-call `requirePublishedRoute("/your-path")` as the unconditional first statement
-of its default-exported page function. The TypeScript AST check validates the
-import, call and exact path; comments and conditional/dead calls do not qualify.
-The checker scans pages in both directions: unregistered pages, missing pages,
-duplicate URLs and unregistered custom blogs fail the build. Route groups are
-normalized and private folders excluded. Unsupported public routing conventions
-must acquire an explicit policy before use. `demoOnly`
-belongs to this registry, not to a second blog metadata flag.
+`src/site/routes.json` registers hand-authored pages. Add a route there and
+call `await requirePublishedRoute("/your-path")` as the unconditional first
+statement of its default-exported page function. The TypeScript AST check
+validates the import, call and exact path; comments and conditional/dead calls
+do not qualify. The checker scans pages in both directions: unregistered pages,
+missing pages, duplicate URLs and unregistered custom blogs fail the build.
+Route groups are normalized and private folders excluded. Unsupported public
+routing conventions must acquire an explicit policy before use. A registration
+has only a `path`; a custom article is published while its page is registered.
 
 The same policy feeds navigation filtering, link checks, sitemap, custom article
 publication and browser test targets. Markdown routes are derived from published
@@ -117,17 +117,29 @@ posts, so they do not need manual registration. Plugin pages under
 [PLUGINS.md](PLUGINS.md#plugin-pages)). Optional sections stay in source
 navigation and become visible when their feature is enabled.
 
-### Demo implementation boundary
+Every page lives under `src/app/[language]/`, whose segment is the page's
+language. The default language's pages keep unprefixed addresses: `next.config.ts`
+rewrites `/x` to `/<default>/x` and redirects `/<default>/x` to `/x`, and a
+static export moves the default language's files to the root
+(`promoteDefaultLanguage` in `scripts/deploy.mjs`). `content:build` writes
+`src/site/languages.generated.json`, the published languages and the
+addresses each additional language has; a page outside that list, such as a
+registered page in another language, is a 404, and a static export drops it
+(`removeUnpublished`). The language rules are in [LANGUAGES.md](LANGUAGES.md).
 
-Bundled branded examples are implementation examples, not reusable configuration.
-Their product data, metadata, components, and route-specific styles live under
-`src/demo/`. Their App Router entry files are thin filesystem route shims in the
-`src/app/(demo)/` route group, which may import that demo layer; the group does
-not appear in URLs, and the route contract rejects an example page outside it or
-any other page inside it. Reusable modules under `src/config/`,
-`src/components/`, `src/content/`, `src/hooks/`, and `src/lib/` must not depend on
-`src/demo/`. `qa/demo-boundary.test.mjs` enforces that dependency direction and
-keeps known demo-brand copy out of the generic config/component layers.
+### Example profile
+
+The starter ships an example profile, not example code. Its projects, photography
+and interlude artwork are drawn from shapes by `scripts/demo-art.mjs` into
+`public/assets/showcase/`, so the example carries no third-party product, brand,
+photograph or likeness. The landscapes stand in for photographs and are
+published as WebP, so the image optimizer handles them as it handles an
+author's photos; the rest is SVG. The same run records the files in
+`qa/assets-manifest.json`. `qa/demo-boundary.test.mjs` checks that the committed
+artwork is what the generator draws (each photo by what it shows, since WebP
+encoding differs slightly between platforms), that the profile references only
+that artwork, neutral placeholders and framework assets, and that neither the
+profile nor reusable source mentions a retired third-party name.
 
 ## Server and client ownership
 
@@ -307,7 +319,10 @@ Compare the author profile with both recorded versions; never overwrite later
 author edits. Reconcile the intended source, then remove the resolved profile
 journal and project lock and run the guarded content build. The generated-output
 transaction never writes author files. A live lock is not stale just because a
-second command wants to build.
+second command wants to build. A project lock whose writer has stopped (Ctrl+C
+or a closed terminal during a build) and that left neither a profile journal
+nor a content lock or transaction is taken over by the next command, with a
+warning; any of those keeps it held until recovery.
 
 Personalization creates content-addressed placeholder assets without overwriting
 existing author files. The same project lock covers these additions and profile

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import type { PluginPageProps } from "@/core/contracts";
+import type { PluginPageProps } from "@/extension";
 import { createGemini } from "./ai/gemini";
 import { copies, langFor } from "./copy";
 import { EmojiCut } from "./emojicut";

@@ -117,47 +117,59 @@ export function CharReveal({
     return <IntroChars chars={chars} className={className} delay={delay} />;
   }
   return (
-    <motion.span
-      style={lineStyle}
-      variants={{
-        hidden: { opacity: 0 },
-        visible: {
-          opacity: 1,
-          transition: {
-            staggerChildren: reducedMotion ? 0 : 0.045,
-            delayChildren: reducedMotion ? 0 : 0.04 + delay,
+    <>
+      <SpokenText>{children}</SpokenText>
+      <motion.span
+        aria-hidden
+        style={lineStyle}
+        variants={{
+          hidden: { opacity: 0 },
+          visible: {
+            opacity: 1,
+            transition: {
+              staggerChildren: reducedMotion ? 0 : 0.045,
+              delayChildren: reducedMotion ? 0 : 0.04 + delay,
+            },
           },
-        },
-      }}
-      initial={false}
-      animate={reveal}
-      ref={ref}
-      className={className}
-    >
-      {chars.map((char, index) => (
-        <motion.span
-          key={index}
-          variants={{
-            visible: {
-              opacity: 1,
-              y: 0,
-              filter: "blur(0px)",
-              transition: reducedMotion ? { duration: 0 } : settle,
-            },
-            hidden: {
-              opacity: 0,
-              y: 24,
-              filter: "blur(10px)",
-              transition: reducedMotion ? { duration: 0 } : settle,
-            },
-          }}
-          style={charStyle}
-        >
-          {char}
-        </motion.span>
-      ))}
-    </motion.span>
+        }}
+        initial={false}
+        animate={reveal}
+        ref={ref}
+        className={className}
+      >
+        {chars.map((char, index) => (
+          <motion.span
+            key={index}
+            variants={{
+              visible: {
+                opacity: 1,
+                y: 0,
+                filter: "blur(0px)",
+                transition: reducedMotion ? { duration: 0 } : settle,
+              },
+              hidden: {
+                opacity: 0,
+                y: 24,
+                filter: "blur(10px)",
+                transition: reducedMotion ? { duration: 0 } : settle,
+              },
+            }}
+            style={charStyle}
+          >
+            {char}
+          </motion.span>
+        ))}
+      </motion.span>
+    </>
   );
+}
+
+/** Each character is a box of its own so it can move, and assistive
+ * technology reads separate boxes as separate letters ("W o r k"). The words
+ * are given to it once, whole, in a copy nobody sees; the letters are hidden
+ * from it. */
+function SpokenText({ children }: { children: string }) {
+  return <span className={styles.spoken}>{children}</span>;
 }
 
 function IntroChars({
@@ -174,20 +186,24 @@ function IntroChars({
   const ref = useRef<HTMLSpanElement>(null);
   const [playing, end] = useOpening(ref);
   return (
-    <span
-      ref={ref}
-      className={playing ? `${className} ${styles.intro}` : className}
-      style={{ ...lineStyle, "--intro-delay": `${delay}s` } as CSSProperties}
-      onPointerEnter={playing ? end : undefined}
-    >
-      {chars.map((char, index) => (
-        <span
-          key={index}
-          style={{ ...charStyle, "--char": index } as CSSProperties}
-        >
-          {char}
-        </span>
-      ))}
-    </span>
+    <>
+      <SpokenText>{chars.join("")}</SpokenText>
+      <span
+        ref={ref}
+        aria-hidden
+        className={playing ? `${className} ${styles.intro}` : className}
+        style={{ ...lineStyle, "--intro-delay": `${delay}s` } as CSSProperties}
+        onPointerEnter={playing ? end : undefined}
+      >
+        {chars.map((char, index) => (
+          <span
+            key={index}
+            style={{ ...charStyle, "--char": index } as CSSProperties}
+          >
+            {char}
+          </span>
+        ))}
+      </span>
+    </>
   );
 }

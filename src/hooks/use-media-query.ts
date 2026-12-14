@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import { reducedMotionQuery } from "@/lib/motion";
 
 type Listener = () => void;
 type MediaStore = {
@@ -81,8 +82,6 @@ export function useMediaQuery(
   const read = useCallback(() => getSnapshot(query), [query]);
   return useSyncExternalStore(subscribe, read, () => false);
 }
-
-export const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 
 /** The live reduced-motion preference: false on the server and during
  * hydration, then the visitor's setting, following any change. */

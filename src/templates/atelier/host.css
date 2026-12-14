@@ -1,0 +1,81 @@
+/* Document-level settings for Atelier only; everything else lives in
+   atelier.module.css. Plugin roots sit outside the template's shell and read
+   the --fw-* tokens from here, per palette. */
+
+/* Fallbacks sized like Instrument Sans and Instrument Serif, so text keeps
+   its place while the fonts load (see fonts.ts): next/font's overrides for
+   these files against Arial, with Arial's metric twins as sources. */
+@font-face {
+  font-family: "Atelier Sans Fallback";
+  src:
+    local("Arial"), local("ArialMT"), local("Liberation Sans"),
+    local("LiberationSans"), local("Arimo"), local("Helvetica");
+  ascent-override: 93.97%;
+  descent-override: 24.22%;
+  line-gap-override: 0%;
+  size-adjust: 103.22%;
+}
+@font-face {
+  font-family: "Atelier Serif Fallback";
+  src:
+    local("Arial"), local("ArialMT"), local("Liberation Sans"),
+    local("LiberationSans"), local("Arimo"), local("Helvetica");
+  ascent-override: 128.92%;
+  descent-override: 40.37%;
+  line-gap-override: 0%;
+  size-adjust: 76.79%;
+}
+
+/* --fw-font and --fw-heading-font are set by the layout (PluginFont).
+   Plugin sections line up with the template's container. */
+html[data-template="atelier"] {
+  --fw-heading-weight: 400;
+  --fw-content-width: 65rem;
+  --fw-content-gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --fw-surface: #fbf8f4;
+  --fw-text: #1d1b19;
+  --fw-border: rgb(29 27 25 / 0.14);
+  --fw-accent: #8a5a44;
+  --fw-on-accent: #fffaf5;
+  --fw-radius: 20px;
+  background: #f4efe9;
+  color-scheme: light;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+html[data-template="atelier"]:has([data-atelier-palette="sage"]) {
+  --fw-surface: #f7f9f6;
+  --fw-text: #1b211d;
+  --fw-border: rgb(27 33 29 / 0.14);
+  --fw-accent: #4e6b5a;
+  --fw-on-accent: #f7faf8;
+  background: #eef1ec;
+}
+html[data-template="atelier"]:has([data-atelier-palette="ink"]) {
+  --fw-surface: #1c1a19;
+  --fw-text: #efeae4;
+  --fw-border: rgb(239 234 228 / 0.14);
+  --fw-accent: #e2bba6;
+  --fw-on-accent: #1d1513;
+  background: #121110;
+  color-scheme: dark;
+}
+html[data-template="atelier"] body {
+  margin: 0;
+  overflow-x: hidden;
+}
+/* Floating plugins clear the phone booking bar (4rem plus the safe area). */
+@media (max-width: 47.99rem) {
+  html[data-template="atelier"]:has([data-atelier-bar]) {
+    --fw-floating-right: 16px;
+    --fw-floating-bottom-right: calc(4rem + 16px + env(safe-area-inset-bottom));
+    --fw-floating-bottom-center: calc(
+      4rem + 16px + env(safe-area-inset-bottom)
+    );
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-template="atelier"] {
+    scroll-behavior: auto;
+  }
+}

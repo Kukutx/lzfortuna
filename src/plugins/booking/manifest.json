@@ -1,0 +1,521 @@
+{
+  "id": "booking",
+  "name": "Booking requests",
+  "description": "A booking form for tables, appointments or stays: it offers only the days and times the business is open, from the profile's opening hours, or arrival and departure days for a stay, and sends the request to a form service, WhatsApp or email. It opens from any #book link.",
+  "translations": {
+    "zh": {
+      "name": "预约请求",
+      "description": "订座、预约或住宿预订表单：只提供营业的日期和时段（取自档案里的营业时间），住宿则选入住和退房日期；请求发到表单服务、WhatsApp 或邮件。任何 #book 链接都能打开它。"
+    },
+    "it": {
+      "name": "Richieste di prenotazione",
+      "description": "Un modulo per prenotare un tavolo, un appuntamento o un soggiorno: propone solo i giorni e gli orari di apertura, presi dagli orari del profilo, o i giorni di arrivo e partenza per un soggiorno, e invia la richiesta a un servizio di moduli, a WhatsApp o per email. Si apre da qualsiasi link #book."
+    }
+  },
+  "setupHelp": "Bookable times come from store.locations[].openingHours unless hours is set; choose how requests arrive under send (see docs/PLUGINS.md) and link to #book.",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "entry": "booking.tsx",
+  "slots": ["site.floating"],
+  "budget": {
+    "jsGzipBytes": 4000,
+    "cssGzipBytes": 1500
+  },
+  "action": {
+    "hash": "book",
+    "title": "Book",
+    "description": "Request a booking.",
+    "icon": "icon.tsx"
+  },
+  "networkOptions": {
+    "connect-src": ["send.endpoint"]
+  },
+  "generateOptions": true,
+  "optionsSchema": {
+    "title": "BookingOptions",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "kind": {
+        "enum": ["table", "appointment", "stay"],
+        "default": "table",
+        "description": "table asks how many people and when; appointment asks which service and when; stay asks for arrival and departure days, how many guests and, with rooms, which room."
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "description": "The form's heading; a localised “Book a table”, “Book an appointment” or “Request a stay” by default."
+      },
+      "intro": {
+        "type": "string",
+        "maxLength": 600,
+        "description": "A sentence under the heading, such as how you confirm."
+      },
+      "location": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*$",
+        "description": "The id of the store location that takes bookings. Without it, visitors choose among the locations with opening hours."
+      },
+      "hours": {
+        "type": "array",
+        "maxItems": 28,
+        "description": "Bookable hours when they differ from the opening hours, such as kitchen times; same shape as openingHours.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["days", "opens", "closes"],
+          "properties": {
+            "days": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": ["mo", "tu", "we", "th", "fr", "sa", "su"]
+              }
+            },
+            "opens": {
+              "type": "string",
+              "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+            },
+            "closes": {
+              "type": "string",
+              "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+            }
+          }
+        }
+      },
+      "interval": {
+        "type": "integer",
+        "minimum": 5,
+        "maximum": 240,
+        "default": 30,
+        "description": "Minutes between the times offered."
+      },
+      "duration": {
+        "type": "integer",
+        "minimum": 5,
+        "maximum": 600,
+        "default": 90,
+        "description": "Minutes a table is held, or an appointment lasts when its service names none: the last time offered ends by closing."
+      },
+      "notice": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10080,
+        "default": 120,
+        "description": "Minutes of notice needed before a booked time."
+      },
+      "horizon": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 400,
+        "default": 30,
+        "description": "How many days ahead, today included, can be booked (for a stay: the last possible arrival day)."
+      },
+      "closedDates": {
+        "type": "array",
+        "maxItems": 120,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "default": [],
+        "description": "Dates with no bookings, such as holidays or private events (YYYY-MM-DD). For a stay, nights the place takes no guests."
+      },
+      "closedOnHolidays": {
+        "type": "boolean",
+        "default": false,
+        "description": "Offer no bookings on the country's public holidays."
+      },
+      "party": {
+        "type": "object",
+        "additionalProperties": false,
+        "default": {},
+        "description": "For tables and stays: the party sizes offered online. Larger groups are asked to call.",
+        "properties": {
+          "min": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 1
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 8
+          }
+        }
+      },
+      "services": {
+        "type": "array",
+        "maxItems": 24,
+        "uniqueBy": "id",
+        "description": "For appointments: what can be booked, with how long it takes.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "name"],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "duration": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 600
+            },
+            "detail": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "Shown with the name, such as a price."
+            }
+          }
+        }
+      },
+      "rooms": {
+        "type": "array",
+        "maxItems": 40,
+        "uniqueBy": "id",
+        "description": "For stays: the rooms or units a guest may ask for. Without them the form asks only for dates and guests.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "name"],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "detail": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "Shown beside the name, such as “2 guests · garden view”."
+            },
+            "guests": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "description": "The most guests the room takes; fewer are offered when it is chosen."
+            }
+          }
+        }
+      },
+      "nights": {
+        "type": "object",
+        "additionalProperties": false,
+        "default": {},
+        "description": "For stays: the shortest and longest stay that can be asked for online.",
+        "properties": {
+          "min": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "default": 1
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120,
+            "default": 14
+          }
+        }
+      },
+      "send": {
+        "$ref": "#/$defs/send",
+        "default": {
+          "via": "whatsapp"
+        }
+      },
+      "email": {
+        "enum": ["hidden", "optional", "required"],
+        "default": "optional",
+        "description": "Whether the form asks for an email address; a phone number is always asked."
+      },
+      "notes": {
+        "type": "boolean",
+        "default": true,
+        "description": "Offer a field for requests such as allergies, a high chair, an extra bed or the arrival time."
+      },
+      "button": {
+        "enum": ["none", "floating"],
+        "default": "none",
+        "description": "floating: a Book button stays at the bottom of every page. none: link to #book yourself (store templates do)."
+      },
+      "privacyUrl": {
+        "$ref": "#/$defs/localOrHttps",
+        "description": "Your privacy policy, linked from the notice under the form."
+      },
+      "privacyCheckbox": {
+        "type": "boolean",
+        "default": false,
+        "description": "Ask visitors to tick that they have read the privacy policy."
+      },
+      "copy": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Replaces any of the built-in Italian, English or Chinese wording.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "button": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "party": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "partyMore": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "service": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "date": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "time": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "noTimes": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "noDays": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "notes": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "notesHint": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "submit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "people": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "sent": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "confirmNote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "moreDays": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "arrival": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "departure": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "guests": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "guestsMore": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "room": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "anyRoom": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "nights": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "oneNight": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "stayLength": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "arrivalOutside": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "departureBefore": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "closedOn": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "$defs": {
+      "localOrHttps": {
+        "type": "string",
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^/(?!/)[^\\s\\\\]*$"
+          },
+          {
+            "type": "string",
+            "format": "https-url"
+          }
+        ],
+        "tsType": "string"
+      },
+      "send": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["via"],
+        "description": "How messages arrive. formspree, web3forms and webhook post to that service's HTTPS endpoint; whatsapp and email open the visitor's app with the message written, to the site's own WhatsApp number or email unless to names another.",
+        "allOf": [
+          {
+            "if": {
+              "required": ["via"],
+              "properties": {
+                "via": {
+                  "enum": ["formspree", "webhook"]
+                }
+              }
+            },
+            "then": {
+              "required": ["endpoint"]
+            }
+          },
+          {
+            "if": {
+              "required": ["via"],
+              "properties": {
+                "via": {
+                  "const": "web3forms"
+                }
+              }
+            },
+            "then": {
+              "required": ["endpoint", "accessKey"]
+            }
+          }
+        ],
+        "properties": {
+          "via": {
+            "enum": ["formspree", "web3forms", "webhook", "whatsapp", "email"]
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "https-url",
+            "description": "The service's address, such as https://formspree.io/f/abcdwxyz or https://api.web3forms.com/submit. Only its origin may receive data (connect-src)."
+          },
+          "accessKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{8,64}$",
+            "description": "Web3Forms' access key, which is public by design."
+          },
+          "to": {
+            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\+[1-9][0-9]{6,14}$"
+              },
+              {
+                "type": "string",
+                "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+              }
+            ],
+            "tsType": "string",
+            "description": "For whatsapp or email: another number (+39…) or address than the site's own."
+          }
+        }
+      }
+    }
+  }
+}

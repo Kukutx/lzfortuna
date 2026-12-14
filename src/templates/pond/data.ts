@@ -2,7 +2,7 @@
 // profile has no field for (the navigation, the theme switch, the greeting's pattern) comes from the
 // template options, defaulting to the original's own words.
 
-import type { TemplateContext } from "@/core/contracts";
+import type { TemplateContext } from "@/extension";
 
 export type PondLabels = {
   home: string;
@@ -11,8 +11,12 @@ export type PondLabels = {
   blog: string;
   light: string;
   dark: string;
+  theme: string;
+  still: string;
+  stillName: string;
   greeting: string;
   pond: string;
+  stats: string;
   minutes: string;
   allTopics: string;
   back: string;
@@ -33,8 +37,12 @@ export const DEFAULT_LABELS: PondLabels = {
   blog: "blog",
   light: "light",
   dark: "dark",
+  theme: "switch to {theme} theme",
+  still: "still",
+  stillName: "hold the koi still",
   greeting: "{hello}, I'm {name}.",
-  pond: "Koi pond",
+  pond: "Feed the koi",
+  stats: "{fish} koi, {food} pellets in the water",
   minutes: "min",
   allTopics: "all",
   back: "back to the pond",

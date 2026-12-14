@@ -22,11 +22,12 @@ import {
   type RefObject,
 } from "react";
 import { createPortal, flushSync } from "react-dom";
-import type { PortfolioMediaAsset } from "@/portfolio/schema";
-import { mediaDimensions } from "@/portfolio/media";
+import type { SiteMediaAsset } from "@/site/schema";
+import { mediaDimensions } from "@/site/media";
 import { useViewportActivity } from "@/hooks/use-viewport-activity";
 import { usePrefersReducedMotion } from "@/hooks/use-media-query";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
+import type { MediaMessages } from "./messages";
 import photoStyles from "./photo-card.module.css";
 
 const MotionImage = motion.create(Image);
@@ -69,7 +70,6 @@ function ParallaxPhoto({
 
 export function PhotoCard({
   image,
-  index,
   isPolaroid = false,
   onClick,
   disableHover = false,
@@ -77,9 +77,9 @@ export function PhotoCard({
   revealOnScroll = false,
   ariaLabel,
 }: {
-  image: PortfolioMediaAsset;
-  index: number;
+  image: SiteMediaAsset;
   isPolaroid?: boolean;
+  /** Makes the card a button; give it an `ariaLabel` then. */
   onClick?: () => void;
   disableHover?: boolean;
   disableParallax?: boolean;
@@ -182,9 +182,7 @@ export function PhotoCard({
       onKeyDown={interactive ? handleKeyDown : undefined}
       role={interactive ? "button" : undefined}
       tabIndex={interactive ? 0 : undefined}
-      aria-label={
-        interactive ? (ariaLabel ?? `Open image ${index + 1}`) : undefined
-      }
+      aria-label={interactive ? ariaLabel : undefined}
     >
       <div
         ref={tiltRef}
@@ -256,9 +254,10 @@ export function PhotoCard({
 }
 
 type GalleryLightboxProps = {
-  images: readonly PortfolioMediaAsset[];
+  images: readonly SiteMediaAsset[];
   initialIndex: number;
   onClose: () => void;
+  messages: MediaMessages;
 };
 
 function galleryIndex(index: number, length: number) {
@@ -276,6 +275,7 @@ function GalleryContent({
   images,
   initialIndex,
   onClose,
+  messages,
 }: GalleryLightboxProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const { dialogRef, keyboardClosing, dialogProps } = useModalDialog({
@@ -392,7 +392,7 @@ function GalleryContent({
       className="gallery-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Photography viewer"
+      aria-label={messages.photographyViewer}
       style={{
         position: "fixed",
         inset: 0,
@@ -414,7 +414,7 @@ function GalleryContent({
         type="button"
         ref={closeButtonRef}
         onClick={onClose}
-        aria-label="Close gallery"
+        aria-label={messages.closeGallery}
         style={{
           position: "absolute",
           top: "2rem",
@@ -456,7 +456,7 @@ function GalleryContent({
           move(-1);
         }}
         className="gallery-nav-btn prev"
-        aria-label="Previous image"
+        aria-label={messages.previousImage}
         style={{
           position: "absolute",
           left: "2rem",
@@ -483,7 +483,7 @@ function GalleryContent({
           move(1);
         }}
         className="gallery-nav-btn next"
-        aria-label="Next image"
+        aria-label={messages.nextImage}
         style={{
           position: "absolute",
           right: "2rem",

@@ -8,9 +8,13 @@ import {
 } from "framer-motion";
 import { Moon, RefreshCw, Sun, Sunset, Wifi, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { contactOf, mailto, siteConfig } from "@/config/site";
+import { mailto } from "@/lib/mailto";
+import { format } from "@/i18n/format";
 import { useMotionActivity } from "@/hooks/use-motion-activity";
+import { prefersReducedMotion } from "@/lib/motion";
 import { fetchWeather } from "@/lib/weather-client";
+import { useClassicContent } from "../content-provider";
+import type { ClassicMessages } from "../messages";
 
 type Weather = { icon: string; temperature: number | null };
 
@@ -78,10 +82,9 @@ const weatherIcons = {
 } as const;
 
 export function TimeWeatherWidget() {
-  const [clock, setClock] = useState({
-    time: "",
-    timeZoneLabel: siteConfig.location.timeZoneLabel,
-  });
+  const { locale, location, features, messages } = useClassicContent();
+  const { city, timeZone, timeZoneLabel } = location;
+  const [clock, setClock] = useState({ time: "", timeZoneLabel });
   const [weather, setWeather] = useState<Weather>({
     icon: "—",
     temperature: null,
@@ -89,14 +92,14 @@ export function TimeWeatherWidget() {
   useEffect(() => {
     let interval = 0;
     const frame = window.requestAnimationFrame(() => {
-      const timeFormatter = new Intl.DateTimeFormat(siteConfig.identity.locale, {
-        timeZone: siteConfig.location.timeZone,
+      const timeFormatter = new Intl.DateTimeFormat(locale, {
+        timeZone,
         hour: "2-digit",
         minute: "2-digit",
         hour12: false,
       });
-      const zoneFormatter = new Intl.DateTimeFormat(siteConfig.identity.locale, {
-        timeZone: siteConfig.location.timeZone,
+      const zoneFormatter = new Intl.DateTimeFormat(locale, {
+        timeZone,
         timeZoneName: "short",
       });
       const tick = () => {
@@ -106,7 +109,7 @@ export function TimeWeatherWidget() {
           .find((part) => part.type === "timeZoneName")?.value;
         setClock({
           time: timeFormatter.format(now),
-          timeZoneLabel: dynamicLabel || siteConfig.location.timeZoneLabel,
+          timeZoneLabel: dynamicLabel || timeZoneLabel,
         });
       };
       tick();
@@ -116,9 +119,9 @@ export function TimeWeatherWidget() {
       window.cancelAnimationFrame(frame);
       if (interval) window.clearInterval(interval);
     };
-  }, []);
+  }, [locale, timeZone, timeZoneLabel]);
   useEffect(() => {
-    if (!siteConfig.features.weather) return;
+    if (!features.weather) return;
     const controller = new AbortController();
     let timer = 0;
     const refresh = () => {
@@ -129,7 +132,7 @@ export function TimeWeatherWidget() {
         typeof AbortSignal.any === "function"
           ? AbortSignal.any([controller.signal, AbortSignal.timeout(6000)])
           : controller.signal;
-      fetchWeather(signal)
+      fetchWeather(signal, location)
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((data) => {
           if (data.status !== "fresh" || !Number.isFinite(data.temperature))
@@ -159,7 +162,7 @@ export function TimeWeatherWidget() {
       if (timer) window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, []);
+  }, [features.weather, location]);
   return (
     <div className="time-widget" style={{ fontSize: "0.75rem", opacity: 0.8 }}>
       <div
@@ -177,15 +180,18 @@ export function TimeWeatherWidget() {
       >
         <span className="time-label">{clock.time}</span>
         <span className="timezone-label">{clock.timeZoneLabel}</span>
-        {siteConfig.features.weather && (
+        {features.weather && (
           <span
             className="weather-label"
             // An image role lets the name be read: a plain span's is ignored.
             role="img"
             aria-label={
               weather.temperature == null
-                ? `${siteConfig.location.city} weather`
-                : `${siteConfig.location.city} weather ${weather.temperature} degrees Celsius`
+                ? format(messages.weather, { city })
+                : format(messages.weatherTemperature, {
+                    city,
+                    temperature: weather.temperature,
+                  })
             }
           >
             <span aria-hidden>{weather.icon}</span>
@@ -199,17 +205,19 @@ export function TimeWeatherWidget() {
   );
 }
 
+/** The button's looks, in the order of `messages.contact`. */
 const buttonStyles = [
-  ["cycle-btn-default", "Get in Touch"],
-  ["cycle-btn-retro", "CONTACT.EXE"],
-  ["cycle-btn-neo", "START_MAIL"],
-  ["cycle-btn-old", "Send Mail..."],
-  ["cycle-btn-glitch", "C0NTACT_N0W"],
-  ["cycle-btn-glass", "Connect"],
-  ["cycle-btn-clay", "Get in Touch"],
+  "cycle-btn-default",
+  "cycle-btn-retro",
+  "cycle-btn-neo",
+  "cycle-btn-old",
+  "cycle-btn-glitch",
+  "cycle-btn-glass",
+  "cycle-btn-clay",
 ] as const;
 
 export function ContactCycleButton({ compact = false }: { compact?: boolean }) {
+  const { contact, messages } = useClassicContent();
   const [index, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
   const x = useMotionValue(0),
@@ -229,11 +237,7 @@ export function ContactCycleButton({ compact = false }: { compact?: boolean }) {
     return () => clearInterval(id);
   }, [hovered, motionActive]);
   const onMove = (e: React.MouseEvent) => {
-    if (
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      !ref.current
-    )
-      return;
+    if (prefersReducedMotion() || !ref.current) return;
     const r = ref.current.getBoundingClientRect();
     x.set((e.clientX - (r.left + r.width / 2)) * 0.4);
     y.set((e.clientY - (r.top + r.height / 2)) * 0.4);
@@ -257,8 +261,8 @@ export function ContactCycleButton({ compact = false }: { compact?: boolean }) {
       }}
     >
       <a
-        href={mailto(contactOf(siteConfig).email, contactOf(siteConfig).helloSubject)}
-        className={`cycle-btn ${compact ? "cycle-btn-compact" : ""} ${buttonStyles[index][0]}`}
+        href={mailto(contact.email, contact.helloSubject)}
+        className={`cycle-btn ${compact ? "cycle-btn-compact" : ""} ${buttonStyles[index]}`}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => {
           setHovered(false);
@@ -276,41 +280,33 @@ export function ContactCycleButton({ compact = false }: { compact?: boolean }) {
           justifyContent: "center",
         }}
       >
-        {buttonStyles[index][1]}
+        {messages.contact[index] ?? messages.contact[0]}
       </a>
     </motion.div>
   );
 }
 
-function greetingForHour(hour: number): {
+function greetingForHour(
+  hour: number,
+  messages: ClassicMessages,
+): {
   message: string;
   icon: "sun" | "sunset" | "moon";
 } {
   if (hour >= 5 && hour < 12) {
-    return {
-      message: "Good morning! Start your day with some design inspiration.",
-      icon: "sun",
-    };
+    return { message: messages.greetingMorning, icon: "sun" };
   }
   if (hour >= 12 && hour < 17) {
-    return {
-      message: "Good afternoon! Hope your day is going great.",
-      icon: "sun",
-    };
+    return { message: messages.greetingAfternoon, icon: "sun" };
   }
   if (hour >= 17 && hour < 22) {
-    return {
-      message: "Good evening! Thanks for stopping by.",
-      icon: "sunset" as const,
-    };
+    return { message: messages.greetingEvening, icon: "sunset" };
   }
-  return {
-    message: "Late night browsing? Me too. Enjoy the portfolio!",
-    icon: "moon" as const,
-  };
+  return { message: messages.greetingNight, icon: "moon" };
 }
 
 export function GreetingToast() {
+  const { messages } = useClassicContent();
   const [toast, setToast] = useState<{
     visible: boolean;
     message: string;
@@ -322,7 +318,7 @@ export function GreetingToast() {
   });
   useEffect(() => {
     const a = window.setTimeout(() => {
-      const greeting = greetingForHour(new Date().getHours());
+      const greeting = greetingForHour(new Date().getHours(), messages);
       setToast({ visible: true, ...greeting });
     }, 1500);
     const b = window.setTimeout(
@@ -333,7 +329,7 @@ export function GreetingToast() {
       clearTimeout(a);
       clearTimeout(b);
     };
-  }, []);
+  }, [messages]);
   const { visible, message, icon } = toast;
   return (
     <AnimatePresence>
@@ -398,10 +394,11 @@ export function GreetingToast() {
   );
 }
 
-async function connectivityPing() {
+/** Fetches a small file of the site past every cache. */
+async function connectivityPing(file: string) {
   try {
     const response = await fetch(
-      `${siteConfig.assets.icon}?ping=${Date.now()}`,
+      `${file}?ping=${Date.now()}`,
       {
         cache: "no-store",
         signal: AbortSignal.timeout(3000),
@@ -413,6 +410,7 @@ async function connectivityPing() {
   }
 }
 export function OfflineScreen() {
+  const { assets, messages } = useClassicContent();
   const [state, setState] = useState<"hidden" | "visible" | "leaving">(
     "hidden",
   );
@@ -430,7 +428,7 @@ export function OfflineScreen() {
     const off = () => setState("visible");
     if (!navigator.onLine) off();
     const on = async () => {
-      if (await connectivityPing()) restore();
+      if (await connectivityPing(assets.icon)) restore();
     };
     window.addEventListener("offline", off);
     window.addEventListener("online", on);
@@ -438,19 +436,19 @@ export function OfflineScreen() {
       window.removeEventListener("offline", off);
       window.removeEventListener("online", on);
     };
-  }, [restore]);
+  }, [restore, assets.icon]);
   useEffect(() => {
     if (state !== "visible") return;
     const id = window.setInterval(async () => {
-      if (await connectivityPing()) restore();
+      if (await connectivityPing(assets.icon)) restore();
     }, 4000);
     return () => clearInterval(id);
-  }, [state, restore]);
+  }, [state, restore, assets.icon]);
   if (state === "hidden") return null;
   const leaving = state === "leaving";
   const retry = async () => {
     setChecking(true);
-    if (await connectivityPing()) {
+    if (await connectivityPing(assets.icon)) {
       location.reload();
       return;
     }
@@ -470,20 +468,18 @@ export function OfflineScreen() {
           OFF<span className="offline-zero">LINE</span>
         </h1>
         <p className="offline-note" aria-hidden>
-          {leaving ? "back online!" : "well, you're offline"}
+          {leaving ? messages.onlineNote : messages.offlineNote}
         </p>
         <h2 className="offline-title">
-          {leaving ? "Connection restored" : "No internet connection"}
+          {leaving ? messages.onlineTitle : messages.offlineTitle}
         </h2>
         <p className="offline-message">
-          {leaving
-            ? "Taking you right back to the portfolio…"
-            : "The portfolio will be right here once you reconnect — it checks automatically."}
+          {leaving ? messages.onlineMessage : messages.offlineMessage}
         </p>
         {!leaving && (
           <button className="offline-retry" onClick={retry} disabled={checking}>
             <RefreshCw size={15} className={checking ? "offline-spin" : ""} />
-            {checking ? "Checking…" : "Try again"}
+            {checking ? messages.checking : messages.retry}
           </button>
         )}
       </div>

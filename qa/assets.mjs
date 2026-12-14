@@ -35,18 +35,36 @@ for (const asset of manifest.assets) {
   }
 }
 
-for (const publicPath of manifest.templateExtras ?? []) {
-  try {
-    await fs.access(path.join(publicRoot, publicPath));
-  } catch {
-    failures.push({ type: "missing-template-extra", publicPath });
-  }
+if (manifest.count !== manifest.assets.length)
+  failures.push({
+    type: "count",
+    expected: manifest.count,
+    actual: manifest.assets.length,
+  });
+
+// The inventory is complete: a file that appears in public/ without an entry
+// is an unreviewed addition. Templates own public/templates/ (with their
+// credits) and public/portfolio/ is generated publication output.
+const listed = new Set(manifest.assets.map((asset) => asset.publicPath));
+const ignored = (relative) =>
+  relative.startsWith("templates/") ||
+  relative.startsWith("portfolio/") ||
+  relative.startsWith(".portfolio-build-");
+for (const entry of await fs.readdir(publicRoot, {
+  recursive: true,
+  withFileTypes: true,
+})) {
+  if (!entry.isFile()) continue;
+  const relative = path
+    .relative(publicRoot, path.join(entry.parentPath, entry.name))
+    .replaceAll("\\", "/");
+  if (!ignored(relative) && !listed.has(relative))
+    failures.push({ type: "unlisted", publicPath: relative });
 }
 
 const summary = {
   expectedAssets: manifest.count,
   exactAssets: exact,
-  templateExtras: (manifest.templateExtras ?? []).length,
   failures: failures.length,
 };
 

@@ -1,0 +1,114 @@
+/* Above the template's header, in the page's flow: it scrolls away with the
+   page. Colours, font and width come from the template's --fw-* tokens. */
+.bar {
+  font-family: var(--fw-font, system-ui, sans-serif);
+  color: var(--fw-text, #1f1f1f);
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notice {
+  background: color-mix(
+    in srgb,
+    var(--fw-accent, #555555) 9%,
+    var(--fw-surface, #ffffff)
+  );
+  border-bottom: 1px solid var(--fw-border, rgb(0 0 0 / 0.12));
+}
+.notice[data-tone="important"] {
+  background: var(--fw-accent, #1f1f1f);
+  color: var(--fw-on-accent, #ffffff);
+  border-bottom-color: transparent;
+}
+.inner {
+  --close: 2.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(
+    100% - 2 * var(--fw-content-gutter, 1.25rem),
+    var(--fw-content-width, 72rem)
+  );
+  min-height: 2.75rem;
+  margin-inline: auto;
+}
+.text {
+  flex: 1;
+  margin: 0;
+  padding-block: 0.625rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: pretty;
+}
+/* The close button's width on the other side keeps the text centred. */
+.inner[data-closable] .text {
+  padding-inline-start: calc(var(--close) + 0.5rem);
+}
+.link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+}
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--close);
+  height: var(--close);
+  margin-inline-end: -0.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  /* Shown once the page can act on it; its place is kept meanwhile. */
+  visibility: hidden;
+}
+.close[data-ready] {
+  visibility: visible;
+}
+.close svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+.close:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.link:focus-visible,
+.close:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (max-width: 40rem) {
+  .text {
+    font-size: 0.875rem;
+    text-align: start;
+  }
+  .inner[data-closable] .text {
+    padding-inline-start: 0;
+  }
+}
+@media print {
+  .bar {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .notice {
+    border-bottom: 1px solid CanvasText;
+  }
+}

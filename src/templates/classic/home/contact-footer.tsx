@@ -1,27 +1,27 @@
 import { Code2, Globe } from "lucide-react";
 import { type ComponentType, type CSSProperties } from "react";
-import { homeContent } from "@/content/home";
-import { siteConfig } from "@/config/site";
 import type { SocialIconName } from "@/config/schema";
 import {
-  PortfolioEnvelopeIcon,
-  PortfolioInstagramIcon,
-  PortfolioLinkedInIcon,
-  PortfolioTwitterIcon,
-} from "@/components/portfolio-icons";
+  SiteEnvelopeIcon,
+  SiteInstagramIcon,
+  SiteLinkedInIcon,
+  SiteTwitterIcon,
+} from "@/components/site-icons";
+import type { ClassicContent } from "../content";
 
 const iconMap = {
-  twitter: PortfolioTwitterIcon,
-  linkedin: PortfolioLinkedInIcon,
-  instagram: PortfolioInstagramIcon,
-  email: PortfolioEnvelopeIcon,
+  twitter: SiteTwitterIcon,
+  linkedin: SiteLinkedInIcon,
+  instagram: SiteInstagramIcon,
+  email: SiteEnvelopeIcon,
   github: Code2,
   website: Globe,
 } satisfies Record<
   SocialIconName,
   ComponentType<{ size?: number; "aria-hidden"?: boolean }>
 >;
-export function ContactFooter() {
+export function ContactFooter({ content }: { content: ClassicContent }) {
+  const { closingQuote, socialLinks, location } = content;
   return (
     <section
       className="contact-section"
@@ -57,7 +57,7 @@ export function ContactFooter() {
                   <div className="footer-book-corner-fold" />
                   <div className="footer-book-page-text footer-book-page-text--left-title">
                     <h3 className="footer-book-left-title">
-                      {homeContent.footerBook.title}
+                      {closingQuote.title}
                     </h3>
                   </div>
                 </div>
@@ -81,8 +81,8 @@ export function ContactFooter() {
               <div className="footer-book-layer-text footer-book-layer-text-right">
                 <div className="footer-book-page-right-2">
                   <div className="footer-book-page-text footer-book-page-text--center">
-                    <p>{`"${homeContent.footerBook.quote}"`}</p>
-                    <h6>{`- ${homeContent.footerBook.author}`}</h6>
+                    <p>{`"${closingQuote.quote}"`}</p>
+                    <h6>{`- ${closingQuote.author}`}</h6>
                   </div>
                 </div>
               </div>
@@ -90,7 +90,7 @@ export function ContactFooter() {
           </div>
         </div>
         <div className="contact-social-links">
-          {siteConfig.socialLinks.map(({ label, icon, href, brand }) => {
+          {socialLinks.map(({ label, icon, href, brand }) => {
             const Icon = iconMap[icon];
             const external = href.startsWith("http");
             return (
@@ -136,7 +136,7 @@ export function ContactFooter() {
                 whiteSpace: "nowrap",
               }}
             >
-              <span>{siteConfig.location.country}</span>
+              <span>{location.country}</span>
             </div>
           </div>
         </div>

@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from "node:util";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
 import { loadQaProfile } from "./profile.mjs";
+import { DEMO_PROFILE } from "../src/core/profile-files.mjs";
 
 const PIXEL_THRESHOLD = 0.15;
 const PIXEL_BUDGET = 0.002;
@@ -31,6 +32,30 @@ function pixelDelta(before, after, diff) {
     { threshold: PIXEL_THRESHOLD },
   );
   return { changed, ratio: changed / (before.width * before.height) };
+}
+
+/**
+ * The rectangle that holds every changed pixel of a pixelmatch diff, which
+ * paints them pure red over a grey copy of the image. A failing run names it,
+ * so the change can be located from the log alone.
+ */
+function changedBox({ data, width, height }) {
+  let left = width,
+    top = height,
+    right = -1,
+    bottom = -1;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      if (data[i] !== 255 || data[i + 1] !== 0 || data[i + 2] !== 0) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+  return right < 0
+    ? null
+    : { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
 }
 
 /**
@@ -154,17 +179,8 @@ export async function verifyVisualBaseline({
     "CI must never update visual baselines",
   );
   const profile = loadQaProfile();
-  const policy = JSON.parse(
-    await fs.readFile(
-      new URL("../governance/branch-policy.json", import.meta.url),
-      "utf8",
-    ),
-  );
   const demo = JSON.parse(
-    await fs.readFile(
-      new URL(`../${policy.demoProfile}`, import.meta.url),
-      "utf8",
-    ),
+    await fs.readFile(new URL(`../${DEMO_PROFILE}`, import.meta.url), "utf8"),
   );
   const profileName = baselineProfile(profile, demo);
   const baseline = path.join("qa/baselines", profileName, process.platform);
@@ -238,7 +254,12 @@ export async function verifyVisualBaseline({
     const delta = pixelDelta(before, after, diff);
     assert.ok(delta, `screenshot size changed: ${file}`);
     const { changed, ratio } = delta;
-    pixels.push({ file, ratio, changed });
+    pixels.push({
+      file,
+      ratio,
+      changed,
+      ...(changed && { box: changedBox(diff) }),
+    });
     if (changed)
       await fs.writeFile(path.join(diffs, file), PNG.sync.write(diff));
   }
@@ -256,7 +277,9 @@ export async function verifyVisualBaseline({
     `Pixel regression exceeds 0.2%: ${JSON.stringify(pixels.filter((item) => item.ratio > PIXEL_BUDGET))}`,
   );
   await fs.rm(diffs, { recursive: true, force: true });
+  // The region closest to the budget, so a passing log shows the headroom.
+  const closest = pixels.reduce((a, b) => (b.ratio > a.ratio ? b : a));
   console.log(
-    `Visual regression passed: ${files.length} regions; maximum geometry drift ${maximumGeometry}px`,
+    `Visual regression passed: ${files.length} regions; maximum geometry drift ${maximumGeometry}px; largest pixel change ${percent(closest.ratio)} (${closest.file}) of ${percent(PIXEL_BUDGET)}`,
   );
 }

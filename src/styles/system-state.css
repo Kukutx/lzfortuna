@@ -25,7 +25,8 @@
   font-weight: 400;
   line-height: 0.9;
   letter-spacing: -0.05em;
-  color: var(--ui-text-tertiary, #6e6e73);
+  /* Display size, so the lighter grey still clears 3:1. */
+  color: var(--ui-text-secondary, #86868b);
 }
 .system-state-title {
   margin: 0;
@@ -36,7 +37,8 @@
 .system-state-copy {
   max-width: 42ch;
   margin: 18px auto 0;
-  color: var(--ui-text-secondary, #86868b);
+  /* Body size needs 4.5:1: #6e6e73 gives 5:1 on white (#86868b gave 3.6). */
+  color: var(--ui-text-tertiary, #6e6e73);
   line-height: 1.6;
 }
 .system-state-actions {
@@ -63,9 +65,10 @@
   background: transparent;
   color: var(--ui-text-primary, #1d1d1f);
 }
+/* A solid accent ring: the 35% tint it replaces measured about 1.6:1 on the
+   card, below the 3:1 a focus indicator needs (WCAG 1.4.11). */
 .system-state-action:focus-visible {
-  outline: 3px solid
-    color-mix(in srgb, var(--color-accent, #0071e3) 35%, transparent);
+  outline: 2px solid var(--color-accent, #0071e3);
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: no-preference) {

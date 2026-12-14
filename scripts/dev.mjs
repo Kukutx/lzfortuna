@@ -1,10 +1,11 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { prepareContent, publishContent } from "./content-build.mjs";
 import { RESUME_SOURCE } from "./resume-core.mjs";
+import { PROFILE_FILE } from "../src/core/profile-files.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const nextBin = path.join(root, "node_modules", "next", "dist", "bin", "next");
@@ -13,7 +14,19 @@ const watchedInputs = [
     relativePath: "src/templates",
     recursive: true,
     accepts: (name) =>
-      name.endsWith("manifest.json") || name.endsWith(".schema.json"),
+      name.endsWith("manifest.json") ||
+      name.endsWith(".schema.json") ||
+      name.endsWith("block.json"),
+  },
+  {
+    relativePath: "src/blocks",
+    recursive: true,
+    accepts: (name) => name.endsWith("block.json"),
+  },
+  {
+    relativePath: "src/core",
+    recursive: false,
+    accepts: (name) => name === "profile.schema.json",
   },
   {
     relativePath: "src/plugins",
@@ -23,23 +36,18 @@ const watchedInputs = [
   {
     relativePath: ".",
     recursive: false,
-    accepts: (name) =>
-      ["portfolio.json", "portfolio.schema.json"].includes(name),
+    accepts: (name) => name === PROFILE_FILE,
   },
   { relativePath: "content/blogs", recursive: true },
   { relativePath: "content/assets/portfolio", recursive: true },
+  { relativePath: "content/translations", recursive: false },
   {
     relativePath: "src/blog",
     recursive: false,
     accepts: (name) => name === "custom-posts.json",
   },
   {
-    relativePath: "src/demo",
-    recursive: false,
-    accepts: (name) => name === "custom-posts.json",
-  },
-  {
-    relativePath: "src/portfolio",
+    relativePath: "src/site",
     recursive: false,
     accepts: (name) => name === "routes.json",
   },
@@ -132,7 +140,7 @@ const watchers = watchedInputs.map(({ relativePath, recursive, accepts }) => {
     if (accepts && name && !accepts(name)) return;
     const changed =
       relativePath === "."
-        ? name || "portfolio authoring files"
+        ? name || "profile authoring files"
         : name
           ? `${relativePath}/${name}`
           : relativePath;
@@ -157,7 +165,14 @@ function shutdown(signal) {
   if (resumeTimer) clearTimeout(resumeTimer);
   resumeWatcher?.close();
   for (const watcher of watchers) watcher.close();
-  if (child.exitCode === null) child.kill(signal);
+  if (child.exitCode !== null) return;
+  // On Windows a signal reaches only the Next CLI; its server worker is a
+  // grandchild and would keep the port. Stop the whole tree there.
+  if (process.platform === "win32" && child.pid)
+    spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+      stdio: "ignore",
+    });
+  else child.kill(signal);
 }
 
 process.on("SIGINT", () => shutdown("SIGINT"));

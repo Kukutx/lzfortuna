@@ -12,6 +12,7 @@
   color: rgb(255, 202, 176);
   --muted: rgb(255, 202, 176);
   --ink: rgb(255, 214, 190);
+  --envelope-focus: var(--ink);
   --font-sans: var(--tc-inter);
 }
 .scroll > * {

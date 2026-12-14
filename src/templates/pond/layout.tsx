@@ -1,4 +1,4 @@
-import type { TemplateModule } from "@/core/contracts";
+import type { TemplateModule } from "@/extension";
 import { mono } from "./fonts";
 import { restoreThemeScript } from "./theme";
 import s from "./pond.module.css";
@@ -11,8 +11,17 @@ const Layout: TemplateModule["Layout"] = ({ children, slots }) => (
   <div className={`${s.site} ${mono.variable}`} data-pond-site="" suppressHydrationWarning>
     <script dangerouslySetInnerHTML={{ __html: restoreThemeScript }} />
     {children}
+    {slots.languages}
     {slots.footer}
     {slots.floating}
   </div>
 );
 export default Layout;
+
+/** The paper of each theme (--paper in pond.module.css), which follows the
+ * colour scheme until the visitor picks one; the theme script then adds a
+ * colour of its own for every scheme. */
+export const browserColors: TemplateModule["browserColors"] = () => ({
+  light: "#f6f4f2",
+  dark: "#181816",
+});

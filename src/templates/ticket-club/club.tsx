@@ -15,13 +15,16 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { copyText as copyToClipboard } from "@/lib/clipboard";
+import { prefersReducedMotion } from "@/lib/motion";
 import { bezier, clamp01, lerp } from "./motion";
 import {
   STAGE, TW, TH, VP, BARCODE, PIVOT, CARD_C, CARD_TXT, AGAIN_BOX,
   HINT, PANEL, PANEL_TXT, ROW_ICON, TOAST, PHONE, DIAMOND, HOLES, posesFor, roleOf, phoneCentres, phoneStart, type T4,
 } from "./geometry";
 import type { ClubData, IconName } from "./data";
-import { copyText, shortLink } from "./data";
+import { copyText, shortLink } from "./links";
+import type { QrData } from "./qr";
 import {
   ArrowNE, Asterisk, Backdrop, Barcode, Clip, ClipDefs, Diamond, Glyph, HookArrow, QrCard,
 } from "./parts";
@@ -120,31 +123,6 @@ const keyOf = (links: string[]) => {
   return `ticket-club:links:${(h >>> 0).toString(36)}`;
 };
 
-/** Copies text; resolves false when the browser refuses (no permission, no clipboard, insecure page). */
-async function copy(text: string) {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch { /* refused: try the older way below */ }
-  try {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "");
-    ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
-    const back = document.activeElement as HTMLElement | null;
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand("copy");
-    ta.remove();
-    back?.focus?.({ preventScroll: true });
-    return ok;
-  } catch {
-    return false;
-  }
-}
-
 export function TicketClub({ data }: { data: ClubData }) {
   const C = data;
   const L = C.labels;
@@ -159,7 +137,7 @@ export function TicketClub({ data }: { data: ClubData }) {
   const fitRef = useRef<Fit>({ phone: false, k: 1, x0: 0, y0: 0 });
   const [phone, setPhone] = useState(false);
   const [editing, setEditing] = useState(false);
-  const authored = C.tickets.map((t) => t.link);
+  const authored = useMemo(() => C.tickets.map((t) => t.link), [C.tickets]);
   const [links, setLinks] = useState(authored);
   const linksRef = useRef(links);
   const act = useRef<Act | null>(null);
@@ -179,6 +157,19 @@ export function TicketClub({ data }: { data: ClubData }) {
       if (Array.isArray(v) && v.length === N && v.every((x) => typeof x === "string")) setLinks(v);
     } catch { /* storage unavailable */ }
   }, [N, storeKey]);
+  // the authored links' QR codes come encoded from the server; the encoder only loads once a visitor types
+  // a link of their own
+  const [typedQr, setTypedQr] = useState<Record<string, QrData>>({});
+  useEffect(() => {
+    const todo = links.filter((l, i) => l !== authored[i] && !(l in typedQr));
+    if (!todo.length) return;
+    let live = true;
+    import("./qr").then(({ qrPath }) => {
+      if (live) setTypedQr((m) => Object.fromEntries([...Object.entries(m), ...todo.map((l) => [l, qrPath(l)] as const)]));
+    });
+    return () => { live = false; };
+  }, [links, authored, typedQr]);
+  const qrOf = (i: number) => (links[i] === authored[i] ? C.tickets[i].qr : (typedQr[links[i]] ?? null));
   const setLink = (i: number, v: string) => setLinks((ls) => {
     const n = ls.map((x, j) => (j === i ? v : x));
     try { localStorage.setItem(storeKey, JSON.stringify(n)); } catch { /* storage unavailable */ }
@@ -217,7 +208,7 @@ export function TicketClub({ data }: { data: ClubData }) {
 
   useLayoutEffect(() => {
     const R = root.current!;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = prefersReducedMotion();
     const E: Record<string, HTMLElement> = {};
     R.querySelectorAll<HTMLElement>("[data-k]").forEach((el) => { E[el.dataset.k!] = el; });
     // the entrance has been playing as CSS since the first paint: carry on from the frame it has reached
@@ -238,11 +229,15 @@ export function TicketClub({ data }: { data: ClubData }) {
       const kk = rc.width / STAGE.w;
       return { x: (e.clientX - rc.left) / kk, y: (e.clientY - rc.top) / kk };
     };
+    // the frame loop sleeps while nothing moves; input that starts something reads the frame it happens at,
+    // not the last one drawn (or what it starts would be over at its first frame)
+    const sync = () => { if (!raf) st.F = frameAt(performance.now()); };
     const hovVal = (h: Hov, F: number) => lerp(h.from, h.to, QR.ease((F - h.F0 - QR.delay) / QR.dur));
     const setHov = (i: number, on: boolean) => {
       const h = tk[i].hov;
       const to = on ? 1 : 0;
       if (h.to === to) return;
+      sync();
       tk[i].hov = { F0: st.F, from: hovVal(h, st.F), to };
       wake(WAKE.hover);
     };
@@ -253,6 +248,7 @@ export function TicketClub({ data }: { data: ClubData }) {
       cleanups.push(() => el.removeEventListener(ev, fn, opts));
     };
     const rehang = (i: number, delay = 0) => {
+      sync();
       Object.assign(tk[i], { D: -1, T: 0, back: null, auto: -1, downF: -1, fall: null, drag: false, kbd: false, base: reduced ? st.F - 400 : st.F - REHANG_AT + delay });
       wake(WAKE.hang + delay);
     };
@@ -266,6 +262,7 @@ export function TicketClub({ data }: { data: ClubData }) {
       on(hit, "pointerdown", (ev) => {
         const e = ev as PointerEvent, t = tk[i];
         if (t.D >= 0 || t.auto >= 0 || e.button > 0) return;
+        sync();
         t.kbd = false;
         const p = toStage(e);
         t.drag = true; t.y0 = p.y; t.py = p.y; t.back = null; t.downF = st.F;
@@ -294,6 +291,7 @@ export function TicketClub({ data }: { data: ClubData }) {
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();
         if (t.D >= 0 || t.drag || t.auto >= 0) return;
+        sync();
         t.sign = -1; t.downF = st.F; t.back = null; t.kbd = true;
         if (reduced) t.T = DETACH_T;
         t.auto = st.F;
@@ -303,6 +301,18 @@ export function TicketClub({ data }: { data: ClubData }) {
     // phone: the falling stubs follow the track's scroll
     on(track.current, "scroll", () => wake(1), { passive: true });
 
+    // what a take did, for screen readers: a live region of its own that changes only once the copy has
+    // succeeded or failed (the toast shows the outcome too, but it appears and changes text in one frame,
+    // and says nothing new when the same ticket is taken twice); emptied first so a repeat is announced
+    let sayT = 0;
+    const say = (m: string) => {
+      const el = E.say;
+      if (!el) return;
+      el.textContent = "";
+      clearTimeout(sayT);
+      sayT = window.setTimeout(() => { el.textContent = m; }, 60);
+    };
+    cleanups.push(() => clearTimeout(sayT));
     const set = (el: HTMLElement | undefined, css: Partial<CSSStyleDeclaration>) => { if (el) Object.assign(el.style, css); };
     const txt = (el: HTMLElement | undefined, v: string) => { if (el && el.textContent !== v) el.textContent = v; };
     const attr = (el: HTMLElement | undefined, a: string, v: string) => { if (el && el.getAttribute(a) !== v) el.setAttribute(a, v); };
@@ -355,7 +365,11 @@ export function TicketClub({ data }: { data: ClubData }) {
           t.auto = -1;
           const take = { i, D: F, failed: false };
           st.takes.push(take);
-          void copy(copyText(linksRef.current[i])).then((ok) => { if (!ok) { take.failed = true; wake(2); } });
+          const link = linksRef.current[i];
+          void copyToClipboard(copyText(link)).then((ok) => {
+            if (!ok) { take.failed = true; wake(2); }
+            say(ok ? C.tickets[i].toast : L.copyFailed.replace("{link}", shortLink(link)));
+          });
           const fm = t.sign > 0 ? -1 : 1;
           const fh = t.sign > 0 ? TW - FALL.hinge : FALL.hinge;
           t.fall = ticketM(i, poses[i].a + ar, yr).translate(fh, VP).rotate(fm * FALL.piece).translate(-fh, -VP);
@@ -414,6 +428,9 @@ export function TicketClub({ data }: { data: ClubData }) {
         } else set(E["fall" + i], { visibility: "hidden" });
         // taken
         const takenA = D < 0 ? 0 : kf(F - D, TAKEN_IN);
+        // hung again from its own button: focus goes back to the new stub (before the button is hidden and
+        // leaves the tab order, which would drop focus to the page)
+        if (takenA === 0 && document.activeElement === E["again" + i]) E["hit" + i]?.focus({ preventScroll: true });
         set(E["taken" + i], { opacity: String(takenA), visibility: takenA > 0 ? "visible" : "hidden" });
         attr(E["again" + i], "tabindex", takenA > 0.5 ? "0" : "-1");
         if (t.kbd && takenA > 0) {
@@ -556,17 +573,20 @@ export function TicketClub({ data }: { data: ClubData }) {
           onClick={() => { if (!editing) act.current?.fresh(); setEditing((v) => !v); }}>
           <Glyph name="sliders" size={12} color="currentColor" w={1.8} />{L.edit}
         </button>
-        <span className={`${s.slash} ${s.scripted}`} aria-hidden>/</span>
-        <button type="button" className={`${s.tool} ${s.scripted}`} onClick={() => act.current?.fresh()}>
-          <span className={s.spin}><Glyph name="refresh" size={12} color="currentColor" w={1.8} /></span>{L.fresh}
-        </button>
+        {/* each further tool keeps its slash with it, so a row that wraps (a narrow phone) breaks between tools */}
+        <span className={`${s.toolItem} ${s.scripted}`}>
+          <span className={s.slash} aria-hidden>/</span>
+          <button type="button" className={s.tool} onClick={() => act.current?.fresh()}>
+            <span className={s.spin}><Glyph name="refresh" size={12} color="currentColor" w={1.8} /></span>{L.fresh}
+          </button>
+        </span>
         {C.writing && (
-          <>
+          <span className={s.toolItem}>
             <span className={`${s.slash} ${s.scripted}`} aria-hidden>/</span>
             <Link className={s.tool} href={C.writing}>
               <span className={s.toolArrow}><ArrowNE color="currentColor" /></span>{L.writing}
             </Link>
-          </>
+          </span>
         )}
       </div>
     </>
@@ -616,7 +636,7 @@ export function TicketClub({ data }: { data: ClubData }) {
                     <div className={s.icon} style={{ left: DIAMOND.u, top: DIAMOND.v, width: DIAMOND.w, height: DIAMOND.h }}><Diamond light={d.light} /></div>
                     <div className={s.icon} style={{ left: 263.5, top: 208, width: 19, height: 19 }}><Glyph name={d.icon} size={19} color={ICON_C} w={1.45} /></div>
                     <div className={s.rule} style={{ left: 21, top: 351, width: 261 }} />
-                    <div data-k={"qr" + i} className={s.qr} style={{ opacity: 0 }}><QrCard text={links[i]} /></div>
+                    <div data-k={"qr" + i} className={s.qr} style={{ opacity: 0 }}><QrCard q={qrOf(i)} /></div>
                     {T(CARD_TXT.tc, `${M} ${s.w500}`, "rgb(154,162,152)", `TC / ${d.n}`)}
                     {T(CARD_TXT.pass, `${M} ${s.w500} ${s.pass}`, "rgb(154,162,152)", L.pass)}
                     {T(CARD_TXT.club, `${B} ${s.w600} ${s.club}`, "rgb(232,236,222)", L.club)}
@@ -634,7 +654,7 @@ export function TicketClub({ data }: { data: ClubData }) {
                       aria-label={`${d.take}: ${shortLink(links[i])}`} />
                     {/* without JavaScript the stub is a plain link */}
                     <noscript>
-                      <a className={s.noJsLink} href={links[i]} style={{ top: VP, height: TH - VP }}>{`${d.take}: ${shortLink(links[i])}`}</a>
+                      <a className={s.noJsLink} href={authored[i]} style={{ top: VP, height: TH - VP }}>{`${d.take}: ${shortLink(authored[i])}`}</a>
                     </noscript>
                     {editing && !phone && (
                       <input className={`${s.edit} ${M} ${s.w500} ${d.light ? s.editLight : ""}`} value={links[i]} aria-label={d.label}
@@ -710,7 +730,7 @@ export function TicketClub({ data }: { data: ClubData }) {
                 {T(PANEL_TXT.foot, `${M} ${s.w500}`, "rgb(140,134,120)", L.clipboardFoot)}
                 {T(PANEL_TXT.keys, `${M} ${s.w500}`, "rgb(96,92,80)", L.keys)}
               </div>
-              <div data-k="toast" className={s.toast} role="status"
+              <div data-k="toast" className={s.toast} aria-hidden
                 style={{ ["--x" as string]: `${TOAST.cx}px`, ["--y" as string]: `${TOAST.y}px`, height: TOAST.h, visibility: "hidden" }}>
                 {check(20.3, 15.4, 11.4, "rgb(150,226,214)", 1.25)}
                 <span data-k="toastText" className={`${I} ${s.w400}`}>{C.tickets[0].toast}</span>
@@ -734,6 +754,7 @@ export function TicketClub({ data }: { data: ClubData }) {
           </div>
         )}
       </div>
+      <p data-k="say" className={s.srOnly} role="status" />
     </div>
   );
 }

@@ -3,9 +3,10 @@
 // "Stuff I do" and the fan of work under it: the projects' pictures laid out as one 3D arrangement
 // seen in perspective (measured from the recording and baked into one homography per card).
 // Hovering (or focusing) a card slides it up-left out of the fan and lights its project's name,
-// which stays lit until another card is hovered.
+// which stays lit until another card is hovered. Narrower than the fan, the window scales it down to
+// fit, in CSS (see .fanBox), so it is the right size from the first paint and without JavaScript.
 
-import { useEffect, useState } from "react";
+import { useState, type CSSProperties } from "react";
 import type { FanCard } from "./data";
 import s from "./stack.module.css";
 
@@ -46,18 +47,8 @@ function extent(slots: number[]) {
   return box;
 }
 const FULL = extent(MATRICES.map((_, k) => k));
-
-/** Scale that fits a design `span` px wide into the viewport (never above 1), `gutter` px each side. */
-export function useFit(span: number, gutter = 8) {
-  const [k, setK] = useState(1);
-  useEffect(() => {
-    const f = () => setK(Math.min(1, (document.documentElement.clientWidth - gutter * 2) / span));
-    f();
-    window.addEventListener("resize", f);
-    return () => window.removeEventListener("resize", f);
-  }, [span, gutter]);
-  return k;
-}
+/** the column's centre in the stack's 580 px frame */
+const MIDDLE = 290;
 
 function Fan({
   cards,
@@ -75,25 +66,24 @@ function Fan({
   const slots = cards.map((_, i) => MATRICES.length - 1 - i);
   const box = extent(slots);
   const span = box.right - box.left;
-  const k = useFit(span, 4);
   const dy = box.top - FULL.top;
   const h = FULL_H - (FULL.bottom - box.bottom) - dy;
-  // the full fan keeps the recorded placement; a smaller one is centred where the full one was
-  const shift = (FULL.left + FULL.right) / 2 - (box.left + span / 2);
   const enter = (i: number) => {
     setHover(i);
     onLight(cards[i].word);
   };
+  // the geometry .fanBox scales: the fan's width, its height, its middle and how far its top lies below
+  // the full fan's; where there is room, the fan sits as recorded, a few px right of the column's centre
+  const fit = {
+    "--span": `${span}px`,
+    "--h": `${h}px`,
+    "--mid": `${box.left + span / 2}px`,
+    "--dy": `${dy}px`,
+    "--recorded": `${(FULL.left + FULL.right) / 2 - MIDDLE}px`,
+  } as CSSProperties;
   return (
-    <div className={s.fanBox} style={{ height: k < 1 ? (h + 6) * k + 8 : h }}>
-      <div
-        className={s.fanInner}
-        style={
-          k < 1
-            ? { transform: `translate(${-(box.left + span / 2) * k}px, ${-dy * k}px) scale(${k})`, left: "50%" }
-            : { transform: `translate(${shift}px, ${-dy}px)` }
-        }
-      >
+    <div className={s.fanBox} style={fit}>
+      <div className={s.fanInner}>
         <div className={s.stack} role="list" aria-label={label}>
           {/* front card first, so keyboard order follows the words; stacking is by z-index */}
           {cards.map((card, i) => (
@@ -115,7 +105,15 @@ function Fan({
                 data-upright={card.upright}
                 style={{ transform: MATRICES[slots[i]], width: TILE[0], height: TILE[1] }}
               >
-                <img src={card.src} alt={card.alt} decoding="async" draggable={false} />
+                <img
+                  src={card.src}
+                  srcSet={card.srcSet}
+                  sizes={card.sizes}
+                  alt={card.alt}
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                />
               </div>
             </div>
           ))}

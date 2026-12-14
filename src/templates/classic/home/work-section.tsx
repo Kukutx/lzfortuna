@@ -9,17 +9,17 @@ import { createPortal } from "react-dom";
 import { CharReveal } from "@/components/motion-text";
 import { MediaCarousel } from "@/components/media/media-carousel";
 import { ScreenRow } from "@/components/media/screen-row";
-import { workProjects } from "@/content/work";
-import { useMobileViewport } from "@/hooks/use-media-query";
+import { format } from "@/i18n/format";
+import { useClassicContent } from "../content-provider";
 import { useViewReveal } from "@/hooks/use-view-reveal";
 import type {
-  PortfolioProject,
-  PortfolioProjectAction,
-  PortfolioProjectBadge,
-  PortfolioProjectImage,
-} from "@/portfolio/schema";
+  SiteProject,
+  SiteProjectAction,
+  SiteProjectBadge,
+  SiteProjectImage,
+} from "@/site/schema";
 import { sectionChildVariants, sectionRevealVariants } from "./motion-presets";
-import { mediaDimensions } from "@/portfolio/media";
+import { mediaDimensions } from "@/site/media";
 
 // The story box settles in just after it comes into view, on Motion's
 // default transition (a quick fade, a lively spring on y), as on the original
@@ -43,7 +43,7 @@ const canHover = () =>
 
 /** Fetch a card's preview images once the pointer reaches the card, so the
  * preview opens with its image instead of an empty frame. */
-function warmPreviews(project: PortfolioProject) {
+function warmPreviews(project: SiteProject) {
   if (!canHover()) return;
   for (const src of [project.story?.image, project.badge?.previewImage]) {
     if (!src) continue;
@@ -57,7 +57,7 @@ function WorkImage({
   image,
   projectName,
 }: {
-  image: PortfolioProjectImage;
+  image: SiteProjectImage;
   projectName: string;
 }) {
   const dimensions = mediaDimensions(image.src);
@@ -76,10 +76,12 @@ function WorkImage({
   return (
     <picture>
       {mobile && (
+        // An unoptimized image (SVG, or any image in a static export) has no
+        // srcSet; its plain src is the only candidate.
         <source
           media="(max-width: 767px)"
-          srcSet={mobile.srcSet}
-          sizes={mobile.sizes}
+          srcSet={mobile.srcSet ?? mobile.src}
+          sizes={mobile.srcSet ? mobile.sizes : undefined}
           width={mobile.width}
           height={mobile.height}
         />
@@ -112,7 +114,7 @@ function BookOpenGlyph({ size = 16 }: { size?: number }) {
 
 // Spacing between actions belongs to the `.work-actions` row, not to a link,
 // so any number of actions wraps cleanly at every width.
-function ActionLink({ action }: { action: PortfolioProjectAction }) {
+function ActionLink({ action }: { action: SiteProjectAction }) {
   const className =
     action.tone === "accent"
       ? "work-action work-action--accent"
@@ -146,7 +148,7 @@ function ActionLink({ action }: { action: PortfolioProjectAction }) {
   );
 }
 
-function BadgeContent({ badge }: { badge: PortfolioProjectBadge }) {
+function BadgeContent({ badge }: { badge: SiteProjectBadge }) {
   return (
     <>
       <Award size={12} />
@@ -157,15 +159,13 @@ function BadgeContent({ badge }: { badge: PortfolioProjectBadge }) {
 
 function ProjectBadge({
   badge,
-  mobile,
   onPreview,
   onPreviewEnd,
 }: {
-  badge: PortfolioProjectBadge;
-  mobile: boolean;
+  badge: SiteProjectBadge;
   onPreview: (
     event: React.MouseEvent<HTMLElement>,
-    badge: PortfolioProjectBadge,
+    badge: SiteProjectBadge,
   ) => void;
   onPreviewEnd: () => void;
 }) {
@@ -183,14 +183,7 @@ function ProjectBadge({
 
   if (badge.href) {
     return (
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 8,
-          justifyContent: mobile ? "center" : "flex-start",
-        }}
-      >
+      <div className="work-badge-row">
         <a
           className={className}
           href={badge.href}
@@ -218,7 +211,7 @@ function StoryBlock({
   project,
   setPreview,
 }: {
-  project: PortfolioProject;
+  project: SiteProject;
   setPreview: React.Dispatch<React.SetStateAction<Preview | null>>;
 }) {
   const story = project.story;
@@ -362,18 +355,20 @@ function StoryBlock({
   );
 }
 
-function ProjectMedia({ project }: { project: PortfolioProject }) {
+function ProjectMedia({ project }: { project: SiteProject }) {
+  const { messages, media } = useClassicContent();
   if (project.media.kind === "screens") {
     return (
       <ScreenRow
         screens={project.media.screens}
         frame={project.media.frame}
-        label={`${project.name} screens`}
+        label={format(messages.projectScreens, { name: project.name })}
+        messages={media}
       />
     );
   }
   if (project.media.kind === "carousel") {
-    return <MediaCarousel images={project.media.images} />;
+    return <MediaCarousel images={project.media.images} messages={media} />;
   }
   return <WorkImage image={project.media.image} projectName={project.name} />;
 }
@@ -382,11 +377,9 @@ function ProjectMedia({ project }: { project: PortfolioProject }) {
 // memo every card, carousel included, would re-render on each mousemove.
 const ProjectCard = memo(function ProjectCard({
   project,
-  mobile,
   setPreview,
 }: {
-  project: PortfolioProject;
-  mobile: boolean;
+  project: SiteProject;
   setPreview: React.Dispatch<React.SetStateAction<Preview | null>>;
 }) {
   const previewFrame = useRef<number | null>(null);
@@ -424,7 +417,7 @@ const ProjectCard = memo(function ProjectCard({
   );
   const onPreview = (
     event: React.MouseEvent<HTMLElement>,
-    badge: PortfolioProjectBadge,
+    badge: SiteProjectBadge,
   ) => {
     if (!badge.previewImage || !canHover()) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -493,7 +486,6 @@ const ProjectCard = memo(function ProjectCard({
             {project.badge && (
               <ProjectBadge
                 badge={project.badge}
-                mobile={mobile}
                 onPreview={onPreview}
                 onPreviewEnd={onPreviewEnd}
               />
@@ -519,13 +511,13 @@ const ProjectCard = memo(function ProjectCard({
 });
 
 export function WorkSection() {
-  const mobile = useMobileViewport();
+  const { projects, messages } = useClassicContent();
   const [preview, setPreview] = useState<Preview | null>(null);
 
   const inner = useRef<HTMLDivElement>(null);
   const reveal = useViewReveal(inner);
 
-  if (!workProjects.length) return null;
+  if (!projects.length) return null;
 
   return (
     <div className="container">
@@ -542,15 +534,14 @@ export function WorkSection() {
             style={{ marginBottom: "4rem" }}
           >
             <h2 className="section-label">
-              <CharReveal>Work</CharReveal>
+              <CharReveal>{messages.work}</CharReveal>
             </h2>
           </motion.div>
           <div className="work-list">
-            {workProjects.map((project) => (
+            {projects.map((project) => (
               <ProjectCard
                 key={project.id}
                 project={project}
-                mobile={mobile}
                 setPreview={setPreview}
               />
             ))}
@@ -579,7 +570,7 @@ export function WorkSection() {
           >
             <img
               src={preview.src}
-              alt="Zoomed preview"
+              alt={messages.zoomedPreview}
               style={{
                 maxWidth: preview.maxWidth ?? "70vw",
                 width: "auto",

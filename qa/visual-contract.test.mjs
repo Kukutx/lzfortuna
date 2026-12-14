@@ -131,14 +131,14 @@ test("a baseline update replaces only what changed and reports what it kept", as
 });
 
 test("only the canonical demo profile can own shared visual baselines", () => {
-  const demo = { name: "Demo", features: { demoRoutes: true } };
+  const demo = { name: "Demo", features: { photography: true } };
   assert.equal(baselineProfile(structuredClone(demo), demo), "demo");
   assert.equal(
     baselineProfile({ ...demo, name: "Personal" }, demo),
     "personal",
   );
   assert.equal(
-    baselineProfile({ ...demo, features: { demoRoutes: false } }, demo),
+    baselineProfile({ ...demo, features: { photography: false } }, demo),
     "personal",
   );
 });

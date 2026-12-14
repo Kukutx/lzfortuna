@@ -1,14 +1,15 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import net from "node:net";
+import { freePort } from "../scripts/free-port.mjs";
 import { spawn, spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { resolveChromePath } from "./chrome.mjs";
-import { publishedPortfolio } from "../src/portfolio/content-policy.mjs";
+import { publishedProfile } from "../src/site/content-policy.mjs";
 import { installServiceFixtures } from "./service-fixtures.mjs";
 import { loadQaProfile } from "./profile.mjs";
 import { onlyFor, qaTemplate } from "./template.mjs";
+import { PROFILE_FILE } from "../src/core/profile-files.mjs";
 
 const root = process.cwd();
 const minimalHome = process.argv.includes("--minimal-home");
@@ -36,9 +37,9 @@ for (const entry of ["src", "public", "tsconfig.json", "package.json", "next.con
   await fs.cp(path.join(root, entry), path.join(temporary, entry), { recursive: true });
 }
 await fs.symlink(path.join(root, "node_modules"), dependencyLink, process.platform === "win32" ? "junction" : "dir");
-if (!minimalHome) await fs.copyFile(path.join(root, "qa/fixtures/visual-page.tsx"), path.join(temporary, "src/app/page.tsx"));
-if (!minimalHome) await fs.copyFile(path.join(root, "qa/fixtures/carousel-states.tsx"), path.join(temporary, "src/app/carousel-states.tsx"));
-const config = JSON.parse(await fs.readFile("portfolio.json", "utf8"));
+if (!minimalHome) await fs.copyFile(path.join(root, "qa/fixtures/visual-page.tsx"), path.join(temporary, "src/app/[language]/page.tsx"));
+if (!minimalHome) await fs.copyFile(path.join(root, "qa/fixtures/carousel-states.tsx"), path.join(temporary, "src/app/[language]/carousel-states.tsx"));
+const config = JSON.parse(await fs.readFile(PROFILE_FILE, "utf8"));
 if (minimalHome) {
   for (const name of Object.keys(config.features)) config.features[name] = false;
   config.hero.greetings = config.hero.greetings.slice(0, 1);
@@ -48,12 +49,8 @@ if (minimalHome) {
 }
 const profilePath = path.join(temporary, "qa-profile.json");
 await fs.writeFile(profilePath, JSON.stringify(config));
-await fs.writeFile(path.join(temporary, "src/portfolio/config.generated.ts"), `import type { PortfolioConfig } from './schema.generated';\nexport default ${JSON.stringify(minimalHome ? publishedPortfolio(config) : config)} satisfies PortfolioConfig;\n`);
-const port = await new Promise((resolve, reject) => {
-  const socket = net.createServer();
-  socket.on("error", reject);
-  socket.listen(0, "127.0.0.1", () => { const port = socket.address().port; socket.close(() => resolve(port)); });
-});
+await fs.writeFile(path.join(temporary, "src/site/config.generated.ts"), `import type { SiteProfile } from './schema.generated';\nexport default ${JSON.stringify(minimalHome ? publishedProfile(config) : config)} satisfies SiteProfile;\n`);
+const port = await freePort();
 const server = spawn(process.execPath, [path.join(root, "node_modules/next/dist/bin/next"), "dev", "--webpack", "-p", String(port)], {
   cwd: temporary, env: { ...process.env, NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1" }, stdio: ["ignore", "pipe", "pipe"],
 });

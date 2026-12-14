@@ -204,6 +204,7 @@
   white-space: nowrap;
 }
 .tool {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -215,6 +216,13 @@
   cursor: pointer;
   pointer-events: auto;
   transition: color 0.2s ease;
+}
+/* the mono words are 12-16 px tall: a hit area of at least 24 px around them (where they wrap, as the
+   blog's topics do, the rows are 14 px apart, so neighbouring areas never overlap) */
+.tool::after {
+  content: "";
+  position: absolute;
+  inset: -7px -3px;
 }
 .tool:hover {
   color: rgb(255, 244, 228);
@@ -237,6 +245,11 @@
 .slash {
   margin: 0 6px;
   opacity: 0.5;
+}
+.toolItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .heroBox .tagline {
   position: absolute;
@@ -442,6 +455,12 @@
   display: inline-block;
   margin-left: 4px;
   vertical-align: -0.5px;
+}
+/* 26.7 stage px tall, so about 21 px on a narrow phone: a few px more to hit */
+.again::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
 }
 .again:hover {
   background: rgba(255, 190, 168, 0.1);
@@ -704,6 +723,8 @@
     letter-spacing: 0.2px;
   }
   .phoneHero .tools {
+    flex-wrap: wrap;
+    row-gap: 14px;
     margin-top: 18px;
     font-size: 12px;
   }
@@ -887,6 +908,13 @@
   place-items: center;
   width: 12px;
   height: 12px;
+}
+/* controls that only work with JavaScript (editing links, fresh tickets): hidden without it, here and,
+   for browsers without the scripting media feature, by the line's noscript style */
+@media (scripting: none) {
+  .scripted {
+    display: none !important;
+  }
 }
 /* without JavaScript: nothing to tear and nothing to edit; each stub is a plain link */
 .noJsLink {

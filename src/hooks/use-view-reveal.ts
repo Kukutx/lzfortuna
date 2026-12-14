@@ -2,10 +2,8 @@
 
 import { useAnimationControls } from "framer-motion";
 import { useEffect, type RefObject } from "react";
-import {
-  reducedMotionQuery,
-  usePrefersReducedMotion,
-} from "@/hooks/use-media-query";
+import { usePrefersReducedMotion } from "@/hooks/use-media-query";
+import { prefersReducedMotion } from "@/lib/motion";
 
 /**
  * A CSS-shorthand root margin in pixels for the current viewport. The observer
@@ -14,7 +12,7 @@ import {
  * inset stays under half the viewport, so a short window keeps a root to
  * intersect with.
  */
-export function viewportMargin(margin: string) {
+function viewportMargin(margin: string) {
   const parts = margin.trim().split(/\s+/);
   const [top, right = top, bottom = top, left = right] = parts;
   const resolve = (value: string, size: number) => {
@@ -60,11 +58,7 @@ export function useViewReveal(
   useEffect(() => {
     if (disabled) return;
     const node = target.current;
-    if (
-      !node ||
-      reducedMotion ||
-      window.matchMedia(reducedMotionQuery).matches
-    ) {
+    if (!node || reducedMotion || prefersReducedMotion()) {
       controls.set("visible");
       return;
     }

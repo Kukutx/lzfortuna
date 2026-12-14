@@ -1,12 +1,13 @@
 import Link from "next/link";
-import type { TemplateModule } from "@/core/contracts";
+import type { TemplateModule } from "@/extension";
 import { getBlogIndexPosts } from "@/blog";
 import { buildStack, type StackData } from "./data";
 import { Chat } from "./chat";
 import { Hero } from "./hero";
 import * as I from "./icons";
-import { Art, NavLinks, NoScriptHolds, Prints, Shuffle, Signature, WallClock } from "./islands";
+import { Art, NavLinks, NoScriptHolds, Shuffle, Signature, WallClock } from "./islands";
 import { PreviewLink, PreviewProvider } from "./preview";
+import { Prints } from "./prints";
 import { Work } from "./work";
 import s from "./stack.module.css";
 
@@ -19,7 +20,7 @@ function Bio({ d }: { d: StackData }) {
         const inner = (
           <>
             {part.brand.name}
-            <img className={s.inlineLogo} src={part.brand.icon} alt="" width={16} height={16} />
+            <img className={s.inlineLogo} {...part.brand.icon} alt="" width={16} height={16} />
           </>
         );
         return part.brand.href ? (
@@ -75,7 +76,7 @@ function Tools({ d }: { d: StackData }) {
       <ul className={s.tools} data-few={d.tools.length < 8}>
         {d.tools.map((t) => (
           <li key={t.name} tabIndex={0} aria-label={t.name}>
-            <img src={t.icon} alt="" className={s.toolLogo} width={38} height={38} />
+            <img {...t.icon} alt="" className={s.toolLogo} width={38} height={38} loading="lazy" />
             <span className={s.tip} aria-hidden="true">
               {t.name}
             </span>
@@ -96,7 +97,7 @@ function Ventures({ d, id }: { d: StackData; id?: string }) {
           const inner = (
             <>
               {v.icon ? (
-                <img className={s.ventureLogo} src={v.icon} alt="" width={38} height={38} />
+                <img className={s.ventureLogo} {...v.icon} alt="" width={38} height={38} loading="lazy" />
               ) : (
                 <span className={`${s.ventureLogo} ${s.initial}`} aria-hidden="true">
                   {Array.from(v.name)[0]}
@@ -135,7 +136,9 @@ function Writing({ d }: { d: StackData }) {
         {d.writing.map((p) => (
           <li key={p.id}>
             <Link className={`${s.band} ${s.post}`} href={p.href}>
-              <span className={s.when}>{p.date}</span>
+              <time className={s.when} dateTime={p.datetime}>
+                {p.date}
+              </time>
               <span className={s.postTitle}>{p.title}</span>
               <span className={s.mins}>
                 <I.Clock />
@@ -160,7 +163,7 @@ function Personal({ d }: { d: StackData }) {
       {song && (
         <a className={s.spotify} href={song.href} target="_blank" rel="noreferrer">
           <span className={s.track}>
-            {song.cover && <img className={s.cover} src={song.cover} alt="" />}
+            {song.cover && <img className={s.cover} {...song.cover} alt="" width={46} height={46} loading="lazy" />}
             <span>
               <b>{song.title}</b>
               {song.artist && <small>{song.artist}</small>}
@@ -211,47 +214,54 @@ const Home: TemplateModule["Home"] = ({ context }) => {
           <NavLinks nav={d.nav} />
         </nav>
 
-        <Hero
-          name={d.name}
-          role={d.role}
-          avatar={d.avatar}
-          photos={d.photos}
-          showLabel={d.labels.showPhotos}
-          hideLabel={d.labels.hidePhotos}
-        />
-        <Bio d={d} />
-
-        <Experience d={d} id={workAt === "experience" ? "work" : undefined} />
-        {hasWork && (
-          <Work
-            id={workAt === "stuff" ? "work" : undefined}
-            label={d.labels.stuff}
-            words={d.words}
-            cards={d.fan}
-            workLabel={d.labels.selectedWork}
+        <main id="main">
+          <Hero
+            name={d.name}
+            role={d.role}
+            avatar={d.avatar}
+            photos={d.photos}
+            showLabel={d.labels.showPhotos}
+            hideLabel={d.labels.hidePhotos}
           />
-        )}
-        {d.shuffle.length > 0 && <Shuffle cards={d.shuffle} />}
-        <Tools d={d} />
-        <Ventures d={d} id={workAt === "ventures" ? "work" : undefined} />
-        <Writing d={d} />
-        <Personal d={d} />
-        {d.chat.length > 0 && <Chat chat={d.chat} email={d.email} labels={d.labels} />}
+          <Bio d={d} />
 
-        {d.signature && <Signature {...d.signature} />}
-        {d.ending && (
-          <>
-            <p className={s.note}>{d.ending.note}</p>
-            <p className={s.quote}>
-              {`"${d.ending.quote}"`}
-              {d.ending.author && <span className={s.quoteBy}> — {d.ending.author}</span>}
-            </p>
-          </>
-        )}
+          <Experience d={d} id={workAt === "experience" ? "work" : undefined} />
+          {hasWork && (
+            <Work
+              id={workAt === "stuff" ? "work" : undefined}
+              label={d.labels.stuff}
+              words={d.words}
+              cards={d.fan}
+              workLabel={d.labels.selectedWork}
+            />
+          )}
+          {d.shuffle.length > 0 && <Shuffle cards={d.shuffle} />}
+          <Tools d={d} />
+          <Ventures d={d} id={workAt === "ventures" ? "work" : undefined} />
+          <Writing d={d} />
+          <Personal d={d} />
+          {d.chat.length > 0 && <Chat chat={d.chat} email={d.email} labels={d.labels} />}
+
+          {d.signature && <Signature {...d.signature} />}
+          {d.ending && (
+            <>
+              <p className={s.note}>{d.ending.note}</p>
+              <p className={s.quote}>
+                {`“${d.ending.quote}”`}
+                {d.ending.author && (
+                  <>
+                    {" "}
+                    <span className={s.quoteBy}>— {d.ending.author}</span>
+                  </>
+                )}
+              </p>
+            </>
+          )}
+        </main>
 
         <footer className={s.foot}>
           <span>
-            {d.footer.avatar && <img src={d.footer.avatar} alt="" width={24} height={24} />}
+            {d.footer.avatar && <img {...d.footer.avatar} alt="" width={24} height={24} loading="lazy" />}
             {d.footer.name}
           </span>
           <span>

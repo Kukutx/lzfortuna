@@ -1,24 +1,29 @@
 # Extending FolioWeave
 
-Normal editing belongs in `portfolio.json`, `content/blogs/` and
-`content/assets/portfolio/`. See [PERSONALIZATION.md](PERSONALIZATION.md). Branded/example implementation belongs in `src/demo/`; reusable config/components must not depend on that layer.
+Normal editing belongs in `site.json`, `content/blogs/` and
+`content/assets/portfolio/`. See [PERSONALIZATION.md](PERSONALIZATION.md). The example profile is content only; never add a real product, brand or person to it.
 
 ## Content contracts
 
-Extend `portfolio.schema.json`, update both the personal and demo author profiles,
-and add a pipeline test. Run `npm run content:build` to generate the TypeScript
-contract, validator, sanitized configuration, published article index and media
-manifest. `content:check` rejects source errors and stale or extra outputs.
+Content that only some sites need is a content block with its own schema
+([CONTENT-BLOCKS.md](CONTENT-BLOCKS.md)); it does not change the core. A field
+every site has belongs in the core schema, `src/core/profile.schema.json`:
+extend it, update both the personal and demo author profiles, and add a
+pipeline test. Run `npm run plugins:generate` to compose `site.schema.json`
+and `npm run content:build` to generate the TypeScript contract, validator,
+sanitized configuration, published article index and media manifest.
+`content:check` rejects source errors and stale or extra outputs.
 
-Cross-field rules belong in `src/portfolio/content-policy.mjs`; filesystem and
+Cross-field rules belong in `src/site/content-policy.mjs`; filesystem and
 image checks belong in `scripts/content-build.mjs`. Do not duplicate schema
 validation in each UI component. Breaking schema changes are intentional; there
 is no legacy runtime adapter.
 
 ## Pages and sections
 
-Register hand-authored routes in `src/portfolio/routes.json`, implement their
-App Router page and call `requirePublishedRoute("/your-route")`. The registry
+Register hand-authored routes in `src/site/routes.json`, implement their
+App Router page under `src/app/[language]/` and begin it with
+`await requirePublishedRoute("/your-route")`. The registry
 feeds publication, internal-link validation, sitemap and QA. Markdown routes are
 derived from content automatically.
 
@@ -26,7 +31,7 @@ Home navigation uses known section IDs from the publication policy and matching
 hashes. Optional sections are filtered by feature flags. Add a section to the
 server-side `HomePage` composition and policy together.
 
-Template modules own their presentation and share core content through `TemplateModule`. Independent plugins use semantic slots. See [TEMPLATES.md](TEMPLATES.md) and [PLUGINS.md](PLUGINS.md) for the first extension API. Thin App Router entries still own routing; demo implementation stays under `src/demo/`.
+Template modules own their presentation and share core content through `TemplateModule`. Independent plugins use semantic slots. See [TEMPLATES.md](TEMPLATES.md) and [PLUGINS.md](PLUGINS.md) for each kind, and [EXTENSION-API.md](EXTENSION-API.md) for what the public extension API covers, how it is versioned and how parts of it are deprecated. Thin App Router entries still own routing.
 
 ## Rendering and motion
 
@@ -67,8 +72,9 @@ screenshots alongside assertions.
 
 ## Integrations and publication
 
-Weather and podcasts use bounded requests and the shared cache policy. Missing
-weather is an explicit unavailable state, not a fabricated temperature or icon.
+The weather integration uses bounded requests and the shared cache policy.
+Missing weather is an explicit unavailable state, not a fabricated temperature
+or icon.
 Keep upstream response limits and request cancellation when adding integrations.
 
 Protected generic demo media remains under `public/` and is checked against

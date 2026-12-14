@@ -1,9 +1,9 @@
 {
   "name": "folioweave",
-  "version": "1.4.1",
+  "version": "1.5.4",
   "private": true,
   "type": "module",
-  "description": "A Next.js portfolio framework with selectable templates, shared plugins, and a validated content pipeline.",
+  "description": "A Next.js website framework for individuals and small businesses: selectable templates, shared plugins and a validated content pipeline.",
   "license": "MIT",
   "author": "Kukutx (https://github.com/Kukutx)",
   "homepage": "https://github.com/Kukutx/folioweave#readme",
@@ -24,7 +24,9 @@
     "plugin-system",
     "typescript",
     "framer-motion",
-    "design-portfolio"
+    "design-portfolio",
+    "small-business",
+    "website-framework"
   ],
   "engines": {
     "node": "24.x"
@@ -33,7 +35,8 @@
     "dev": "node scripts/dev.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "npm run plugins:check && eslint && node scripts/extension-boundary.mjs",
+    "lint": "npm run plugins:check && eslint && node scripts/extension-boundary.mjs && node scripts/extension-api.mjs",
+    "api:record": "node scripts/extension-api.mjs --write",
     "format:styles": "prettier --write \"src/**/*.css\"",
     "typecheck": "tsc --noEmit",
     "check": "npm run lint && npm run qa:boundary && npm run content:test && npm run build",
@@ -60,14 +63,15 @@
     "audit:prod": "npm audit --omit=dev",
     "qa:visual-compare": "node qa/run-with-server.mjs qa:regression-check",
     "personalize": "node scripts/personalize.mjs",
-    "content:test": "node --test qa/content-core.test.mjs qa/taxonomy.test.mjs qa/blog-search.test.mjs qa/publication-policy.test.mjs qa/content-pipeline.test.mjs qa/audio-artwork.test.mjs qa/route-contract.test.mjs qa/weather.test.mjs qa/visual-contract.test.mjs qa/resume-core.test.mjs qa/extensions.test.mjs qa/platform.test.mjs qa/comments-service.test.mjs qa/emojicut.test.mjs qa/badge.test.mjs qa/unbound-content.test.mjs qa/deploy.test.mjs qa/plugin-budget.test.mjs qa/bottega-hours.test.mjs",
-    "content:check": "node scripts/portfolio-check.mjs",
+    "content:test": "node --test qa/content-core.test.mjs qa/taxonomy.test.mjs qa/blog-search.test.mjs qa/publication-policy.test.mjs qa/content-pipeline.test.mjs qa/audio-artwork.test.mjs qa/route-contract.test.mjs qa/weather.test.mjs qa/visual-contract.test.mjs qa/resume-core.test.mjs qa/extensions.test.mjs qa/content-blocks.test.mjs qa/migrations.test.mjs qa/platform.test.mjs qa/comments-service.test.mjs qa/emojicut.test.mjs qa/badge.test.mjs qa/unbound-content.test.mjs qa/deploy.test.mjs qa/plugin-budget.test.mjs qa/bottega-hours.test.mjs qa/opening-hours.test.mjs qa/consent.test.mjs qa/studio.test.mjs qa/languages.test.mjs qa/analytics.test.mjs qa/forms.test.mjs qa/places.test.mjs qa/tavola.test.mjs qa/bottega-copy.test.mjs qa/atelier.test.mjs qa/locanda.test.mjs qa/notice.test.mjs qa/site-repo.test.mjs qa/setup-wizard.test.mjs",
+    "content:check": "node scripts/site-check.mjs",
     "content:build": "node scripts/content-build.mjs",
     "resume:build": "node scripts/resume-build.mjs",
     "prebuild": "npm run plugins:check && npm run content:build && npm run content:check",
     "qa:visual-baseline": "node qa/run-with-server.mjs qa:regression-capture",
     "qa:ownership": "node qa/browser-ownership.mjs",
     "qa:profiles": "node qa/visual-fixtures.mjs --minimal-home && node qa/template-samples.mjs",
+    "qa:templates": "node qa/template-smoke.mjs",
     "qa:weather": "node qa/weather-states.mjs",
     "qa:gallery-loading": "node qa/gallery-loading.mjs",
     "qa:upstream": "node qa/run-with-server.mjs qa:upstream-check",
@@ -86,7 +90,7 @@
     "templates:previews": "node scripts/template-previews.mjs",
     "qa:extension-browser": "node qa/extension-browser.mjs",
     "qa:music-concept": "node qa/music-player-concept.mjs",
-    "qa:music": "node --test qa/music-controller.test.mjs qa/music-options.test.mjs qa/plugin-contracts.test.mjs qa/floating-layout.test.mjs qa/floating-lifecycle.test.mjs",
+    "qa:music": "node --test qa/music-controller.test.mjs qa/music-options.test.mjs qa/plugin-contracts.test.mjs qa/extension-api.test.mjs qa/floating-layout.test.mjs qa/floating-lifecycle.test.mjs qa/launcher-fan.test.mjs",
     "qa:route-loading": "node qa/route-loading.mjs",
     "plugins:generate": "node scripts/plugin-contracts.mjs --write",
     "plugins:check": "node scripts/plugin-contracts.mjs",
@@ -100,43 +104,62 @@
     "fast-xml-parser": "5.12.1",
     "framer-motion": "13.5.1",
     "giscus": "1.6.0",
-    "js-yaml": "4.3.2",
-    "lenis": "1.3.27",
+    "js-yaml": "4.3.3",
+    "lenis": "1.3.30",
     "lucide-react": "1.39.0",
-    "next": "16.4.6",
+    "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",
     "remark-gfm": "4.0.1",
     "remark-parse": "11.0.0",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "three": "0.187.0",
     "unified": "11.0.5"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "1.20.18",
-    "@types/node": "24.19.2",
-    "@types/react": "19.3.0",
+    "@opennextjs/cloudflare": "1.20.20",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@types/three": "0.187.0",
     "ajv": "8.20.0",
+    "axe-core": "4.13.0",
     "esbuild": "0.28.2",
-    "eslint": "9.39.5",
-    "eslint-config-next": "16.4.6",
+    "eslint": "10.16.0",
+    "eslint-config-next": "16.5.0",
+    "globals": "17.15.0",
     "json-schema-to-typescript": "16.0.0",
     "pixelmatch": "7.2.0",
     "playwright-core": "1.62.1",
     "pngjs": "7.0.0",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "typescript": "5.9.3",
-    "wrangler": "4.166.0"
+    "wrangler": "4.171.0"
   },
   "overrides": {
+    "@node-minify/terser": {
+      "terser": "^5.51.3"
+    },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.5"
+      "minimatch": "^11.0.12"
+    },
+    "eslint-plugin-import": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-react": {
+      "eslint": "$eslint"
     },
     "glob": {
-      "minimatch": "11.0.5"
+      "minimatch": "^11.0.12"
     }
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "unrs-resolver": true,
+    "workerd": true
   }
 }

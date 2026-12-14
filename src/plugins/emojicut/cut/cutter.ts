@@ -5,7 +5,13 @@ import {
   type CutResult,
   type Pause,
 } from "./engine.ts";
-import type { CutErrorCode, CutRequest, CutResponse } from "./protocol.ts";
+import {
+  assertSheetSize,
+  SheetTooLarge,
+  type CutErrorCode,
+  type CutRequest,
+  type CutResponse,
+} from "./protocol.ts";
 import type { Pixels, Rect } from "./segment.ts";
 
 export type { CutProgress, CutResult };
@@ -158,6 +164,12 @@ async function decodeOnPage(blob: Blob): Promise<Pixels> {
     ({ width, height } = bitmap);
     source = bitmap;
     release = () => bitmap.close();
+    try {
+      assertSheetSize(width, height);
+    } catch (error) {
+      release();
+      throw error;
+    }
   } else {
     const url = URL.createObjectURL(blob);
     const image = new Image();
@@ -170,6 +182,7 @@ async function decodeOnPage(blob: Blob): Promise<Pixels> {
     width = image.naturalWidth;
     height = image.naturalHeight;
     source = image;
+    assertSheetSize(width, height);
   }
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -221,7 +234,11 @@ class MainThreadSession implements CutSession {
       if (this.disposed) throw new CutError("cancelled");
       return pixels;
     } catch (error) {
-      throw error instanceof CutError ? error : new CutError("decode", String(error));
+      if (error instanceof CutError) throw error;
+      throw new CutError(
+        error instanceof SheetTooLarge ? "too-large" : "decode",
+        String(error),
+      );
     }
   }
 

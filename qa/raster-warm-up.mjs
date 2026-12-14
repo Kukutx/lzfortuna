@@ -86,6 +86,9 @@ try {
       };
     });
   const before = await survey();
+  // An address the page has already fetched for another element, such as an
+  // icon shown in the hero and again further down, cannot be fetched early.
+  const fetchedByPage = new Set(fetched);
   await page.waitForFunction(() => window.__stage, null, { timeout: 20000 });
   assert.deepEqual(await page.evaluate(() => window.__stage), {
     state: "running",
@@ -133,7 +136,10 @@ try {
   );
   // No image element is fetched early: the copies leave unloaded ones unloaded.
   assert.deepEqual(
-    fetched.filter((address) => before.deferred.includes(address)),
+    fetched.filter(
+      (address) =>
+        before.deferred.includes(address) && !fetchedByPage.has(address),
+    ),
     [],
     "The warm-up fetched an image the page had not asked for",
   );

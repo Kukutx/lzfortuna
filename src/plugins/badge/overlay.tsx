@@ -10,6 +10,7 @@ import {
   type RefObject,
 } from "react";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
+import { prefersReducedMotion } from "@/lib/motion";
 import type { BadgeCopy } from "./copy";
 import type { LanyardScene } from "./lanyard/engine";
 import { loadLanyard } from "./lanyard/load";
@@ -51,9 +52,7 @@ export default function BadgeOverlay({
   returnFocus,
 }: BadgeOverlayProps) {
   const { scene, backdrop } = settings;
-  const [still] = useState(
-    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
+  const [still] = useState(prefersReducedMotion);
   const [leaving, setLeaving] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<LanyardScene | null>(null);

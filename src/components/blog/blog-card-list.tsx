@@ -3,7 +3,7 @@ import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { formatBlogDate } from "@/blog/format";
 import type { BlogPostSummary } from "@/blog/types";
-import { PortfolioCalendarIcon, PortfolioClockIcon } from "@/components/portfolio-icons";
+import { SiteCalendarIcon, SiteClockIcon } from "@/components/site-icons";
 import { siteConfig } from "@/config/site";
 import { BlogTags } from "./blog-tags";
 
@@ -29,7 +29,7 @@ export function BlogCardList({ posts }: { posts: readonly BlogPostSummary[] }) {
           <div className="blog-card-content">
             <div className="blog-meta">
               <span className="blog-date">
-                <PortfolioCalendarIcon size={14} />
+                <SiteCalendarIcon size={14} />
                 <time dateTime={post.date}>
                   {post.displayDate ??
                     formatBlogDate(post.date, siteConfig.identity.locale)}
@@ -37,7 +37,7 @@ export function BlogCardList({ posts }: { posts: readonly BlogPostSummary[] }) {
               </span>
               <span className="blog-separator">•</span>
               <span className="blog-read-time">
-                <PortfolioClockIcon size={14} /> {post.readingMinutes} min read
+                <SiteClockIcon size={14} /> {post.readingMinutes} min read
               </span>
             </div>
             <h2 className="blog-card-title">

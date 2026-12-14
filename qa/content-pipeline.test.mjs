@@ -9,22 +9,24 @@ import { createHash } from "node:crypto";
 import {
   collectAssets,
   localAssetPath,
-  publishedPortfolio,
+  publishedProfile,
   validatePublicationLinks,
-} from "../src/portfolio/content-policy.mjs";
+} from "../src/site/content-policy.mjs";
 import {
   prepareContent,
   generatedOutputs,
 } from "../scripts/content-build.mjs";
 import { commitGeneratedOutputs } from "../scripts/atomic-output.mjs";
+import { publishedCustomBlogPosts } from "../src/blog/content-core.mjs";
 import { resolveExtensions } from "../src/core/extensions.mjs";
+import { DEMO_PROFILE, PROFILE_FILE } from "../src/core/profile-files.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const personal = JSON.parse(
-  await fs.readFile(path.join(root, "portfolio.json"), "utf8"),
+  await fs.readFile(path.join(root, PROFILE_FILE), "utf8"),
 );
 const demo = JSON.parse(
-  await fs.readFile(path.join(root, "governance/demo-portfolio.json"), "utf8"),
+  await fs.readFile(path.join(root, DEMO_PROFILE), "utf8"),
 );
 
 test("published asset bytes are the validated snapshot, not deferred source reads", async () => {
@@ -35,7 +37,6 @@ test("published asset bytes are the validated snapshot, not deferred source read
     // This fixture supplies no author's posts or routes. Start from the known
     // demo contract rather than inheriting arbitrary links from their profile.
     const config = structuredClone(demo);
-    config.features.demoRoutes = false;
     config.features.work = false;
     config.projects = [];
     for (const asset of collectAssets(config)) {
@@ -52,17 +53,12 @@ test("published asset bytes are the validated snapshot, not deferred source read
       );
     }
     await fs.copyFile(
-      path.join(root, "portfolio.schema.json"),
-      path.join(temporary, "portfolio.schema.json"),
+      path.join(root, "site.schema.json"),
+      path.join(temporary, "site.schema.json"),
     );
     await fs.mkdir(path.join(temporary, "src/blog"), { recursive: true });
-    await fs.mkdir(path.join(temporary, "src/demo"), { recursive: true });
     await fs.writeFile(
       path.join(temporary, "src/blog/custom-posts.json"),
-      "[]",
-    );
-    await fs.writeFile(
-      path.join(temporary, "src/demo/custom-posts.json"),
       "[]",
     );
     await fs.mkdir(path.join(temporary, "content/blogs"), { recursive: true });
@@ -113,7 +109,6 @@ test("Markdown-only downloads are published; draft downloads stay in source", as
   try {
     const config = structuredClone(demo);
     config.features.resume = false;
-    config.features.demoRoutes = false;
     config.features.work = false;
     config.projects = [];
     const downloadPath = "/portfolio/downloads/test.pdf";
@@ -131,17 +126,12 @@ test("Markdown-only downloads are published; draft downloads stay in source", as
       );
     }
     await fs.copyFile(
-      path.join(root, "portfolio.schema.json"),
-      path.join(temporary, "portfolio.schema.json"),
+      path.join(root, "site.schema.json"),
+      path.join(temporary, "site.schema.json"),
     );
     await fs.mkdir(path.join(temporary, "src/blog"), { recursive: true });
-    await fs.mkdir(path.join(temporary, "src/demo"), { recursive: true });
     await fs.writeFile(
       path.join(temporary, "src/blog/custom-posts.json"),
-      "[]",
-    );
-    await fs.writeFile(
-      path.join(temporary, "src/demo/custom-posts.json"),
       "[]",
     );
     await fs.mkdir(path.join(temporary, "content/blogs"), { recursive: true });
@@ -259,7 +249,6 @@ test("personal and demo profiles validate through the same pipeline", async () =
   for (const config of [personal, demo]) {
     const plan = await prepareContent(root, config);
     assert.ok(plan.routes.includes("/"));
-    assert.equal(plan.routes.includes("/district"), config.features.demoRoutes);
     assert.ok(
       Object.values(plan.media).every(
         (entry) => entry.bytes > 0 && entry.sha256.length === 64,
@@ -268,19 +257,17 @@ test("personal and demo profiles validate through the same pipeline", async () =
   }
 });
 
-test("demo custom posts are removed from non-demo publication", async () => {
-  const demoPlan = await prepareContent(root, demo);
+test("a custom post is published only while its page is registered", () => {
+  const post = {
+    slug: "making-of",
+    href: "/blogs/making-of",
+    title: "Making of",
+  };
   assert.deepEqual(
-    demoPlan.customPosts.map((post) => post.slug),
-    ["clipt"],
+    publishedCustomBlogPosts([post], [{ path: "/blogs/making-of" }]),
+    [post],
   );
-
-  const nonDemo = structuredClone(demo);
-  nonDemo.features.demoRoutes = false;
-  nonDemo.features.work = false;
-  nonDemo.projects = [];
-  const nonDemoPlan = await prepareContent(root, nonDemo);
-  assert.deepEqual(nonDemoPlan.customPosts, []);
+  assert.deepEqual(publishedCustomBlogPosts([post], []), []);
 });
 
 test("disabled content is retained in source but stripped from payload and publication", async () => {
@@ -298,7 +285,7 @@ test("disabled content is retained in source but stripped from payload and publi
     resume: false,
   });
   const plan = await prepareContent(root, config);
-  const payload = publishedPortfolio(config);
+  const payload = publishedProfile(config);
   assert.deepEqual(payload.projects, []);
   assert.deepEqual(payload.about.story, []);
   assert.deepEqual(payload.photography.images, []);
@@ -318,6 +305,12 @@ test("unsafe paths and unpublished links fail before writing", async () => {
     assert.throws(() => localAssetPath(value), /Unsafe/);
   }
   assert.equal(localAssetPath("//example.com/photo.png"), null);
+  // Text that merely starts with a slash is not a path.
+  assert.equal(localAssetPath("/ hg"), null);
+  assert.deepEqual(
+    [...collectAssets({ note: "/ per person", image: "/a/b.png" })],
+    ["/a/b.png"],
+  );
   const config = structuredClone(personal);
   config.site.navigation.push({
     label: "Broken",
@@ -326,7 +319,7 @@ test("unsafe paths and unpublished links fail before writing", async () => {
   });
   assert.throws(() => validatePublicationLinks(config), /unpublished/);
   config.features.work = "yes";
-  await assert.rejects(prepareContent(root, config), /Invalid portfolio/);
+  await assert.rejects(prepareContent(root, config), /Invalid site profile/);
 });
 
 test("the site origin and contact email are canonical before they are published", () => {
@@ -381,7 +374,7 @@ test("the site origin and contact email are canonical before they are published"
 });
 
 test("a hero brand links to a project or to an https page, not both", () => {
-  const validate = createRequire(import.meta.url)("../src/portfolio/portfolio-validator.cjs");
+  const validate = createRequire(import.meta.url)("../src/site/profile-validator.cjs");
   const withBrand = (brand) => {
     const config = structuredClone(demo);
     config.hero.roleLine = [{ text: "Developer at " }, { brand: { name: "Company", icon: "/media/icon.png", ...brand } }];
@@ -392,6 +385,51 @@ test("a hero brand links to a project or to an https page, not both", () => {
   assert.equal(withBrand({ href: "http://example.com/" }), false);
   assert.equal(withBrand({ href: "/blogs" }), false);
   assert.equal(withBrand({ href: "https://example.com/", project: "example" }), false);
+});
+
+test("a moved address reads the same on every host", () => {
+  // Next reads ( ) { } + ! as path patterns and Firebase reads [ ] { } ! as
+  // globs, so such a `from` would move different addresses on each host.
+  const validate = createRequire(import.meta.url)("../src/site/profile-validator.cjs");
+  const moving = (from) => {
+    const config = structuredClone(demo);
+    config.deployment = {
+      provider: "vercel",
+      providers: { vercel: {} },
+      redirects: [{ from, to: "/" }],
+    };
+    return validate(config);
+  };
+  for (const from of ["/old", "/services/sewing", "/chi-siamo", "/关于"])
+    assert.equal(moving(from), true, from);
+  for (const from of ["/old(.*)", "/a+b", "/x{1}", "/[a]", "/!x", "/a:b", "/a*"])
+    assert.equal(moving(from), false, from);
+});
+
+test("a profile joins the HSTS preload list only on the list's terms", () => {
+  const validate = createRequire(import.meta.url)("../src/site/profile-validator.cjs");
+  const accepts = (hsts) => {
+    const config = structuredClone(demo);
+    config.deployment = { provider: "vercel", providers: { vercel: {} }, hsts };
+    return validate(config);
+  };
+  for (const hsts of [
+    {},
+    { maxAge: 0 },
+    { includeSubDomains: true },
+    { includeSubDomains: true, preload: true },
+    { includeSubDomains: true, preload: true, maxAge: 31536000 },
+    { preload: false },
+  ])
+    assert.equal(accepts(hsts), true, JSON.stringify(hsts));
+  for (const hsts of [
+    { preload: true },
+    { includeSubDomains: false, preload: true },
+    { includeSubDomains: true, preload: true, maxAge: 86400 },
+    { maxAge: -1 },
+    { maxAge: 1.5 },
+  ])
+    assert.equal(accepts(hsts), false, JSON.stringify(hsts));
 });
 
 test("a hero brand links only to an enabled project", () => {
@@ -453,7 +491,7 @@ test("profile image fields reject non-images and ambiguous path aliases", async 
     config.hero.portraits = [image];
     await assert.rejects(
       prepareContent(root, config),
-      /Invalid portfolio/,
+      /Invalid site profile/,
       image,
     );
   }
@@ -470,7 +508,6 @@ test("publication removes old output without removing author sources", async () 
     await fs.mkdir(path.join(temporary, "content/assets/portfolio"), {
       recursive: true,
     });
-    await fs.mkdir(path.join(temporary, "src/demo"), { recursive: true });
     await fs.writeFile(
       path.join(temporary, "public/portfolio/old.txt"),
       "old generated output",

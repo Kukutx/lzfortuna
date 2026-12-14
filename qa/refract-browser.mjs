@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
-import net from "node:net";
+import { freePort } from "../scripts/free-port.mjs";
 import { spawn, spawnSync } from "node:child_process";
 import { chromium } from "playwright-core";
 import { resolveChromePath } from "./chrome.mjs";
 import { prepareRefractFixture } from "./refract-fixture.mjs";
+import { PROFILE_FILE } from "../src/core/profile-files.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const existingFixture = process.argv
@@ -47,7 +48,7 @@ async function reuseFixture(directory, style) {
     "Fixture cannot redirect through a symlink",
   );
   const profile = JSON.parse(
-    await fs.readFile(path.join(resolved, "portfolio.json"), "utf8"),
+    await fs.readFile(path.join(resolved, PROFILE_FILE), "utf8"),
   );
   assert.equal(
     profile.template?.id,
@@ -90,14 +91,6 @@ const run = (command, args, directory, shell = false) =>
     child.on("exit", (code) =>
       code === 0 ? resolve(output) : reject(new Error(output)),
     );
-  });
-const freePort = () =>
-  new Promise((resolve) => {
-    const socket = net.createServer();
-    socket.listen(0, "127.0.0.1", () => {
-      const port = socket.address().port;
-      socket.close(() => resolve(port));
-    });
   });
 const browser = await chromium.launch({
   executablePath: resolveChromePath(),
@@ -364,7 +357,7 @@ try {
       assert.equal(cli.find((item) => item.active)?.id, `refract-${style}`);
       assert.ok(cli.some((item) => item.id === "classic"));
       const before = await fs.readFile(
-        path.join(fixture.directory, "portfolio.json"),
+        path.join(fixture.directory, PROFILE_FILE),
         "utf8",
       );
       await run(
@@ -379,10 +372,7 @@ try {
         fixture.directory,
       );
       assert.equal(
-        await fs.readFile(
-          path.join(fixture.directory, "portfolio.json"),
-          "utf8",
-        ),
+        await fs.readFile(path.join(fixture.directory, PROFILE_FILE), "utf8"),
         before,
       );
       if (!existingFixture) {
@@ -525,7 +515,7 @@ try {
         "/sitemap.xml",
       ])
         assert.ok((await fetch(base + route)).ok, route);
-      assert.equal((await fetch(base + "/clipt")).status, 404);
+      assert.equal((await fetch(base + "/no-such-page")).status, 404);
       for (const mode of [
         { width: 1440, fallback: false },
         { width: 1440, fallback: true },

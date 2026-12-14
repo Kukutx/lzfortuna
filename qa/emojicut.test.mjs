@@ -12,6 +12,11 @@ import {
 import { crc32, createZip } from "../src/plugins/emojicut/lib/zip.ts";
 import { safeFileName, uniqueFileNames } from "../src/plugins/emojicut/lib/files.ts";
 import { copies } from "../src/plugins/emojicut/copy.ts";
+import {
+  assertSheetSize,
+  MAX_SHEET_PIXELS,
+  SheetTooLarge,
+} from "../src/plugins/emojicut/cut/protocol.ts";
 
 /** A white sheet to paint shapes on. */
 function sheet(width, height) {
@@ -215,9 +220,25 @@ test("the ZIP writer produces stored entries with UTF-8 names and a central dire
   assert.equal(central, end);
 });
 
+test("a sheet too large to decode safely is refused before its pixels are read", () => {
+  // A few-kilobyte PNG can declare 15000 x 15000 pixels: 900 MB once decoded.
+  assert.throws(() => assertSheetSize(15000, 15000), SheetTooLarge);
+  assert.doesNotThrow(() => assertSheetSize(6000, 6000));
+  assert.ok(6000 * 6000 <= MAX_SHEET_PIXELS);
+});
+
 test("file names are safe and distinct", () => {
   assert.equal(safeFileName('a/b\\c:d*e?"f<g>h|'), "a_b_c_d_e__f_g_h_");
   assert.equal(safeFileName("..."), "sticker");
+  // Names the AI may choose that Windows cannot extract or that disguise
+  // their extension.
+  assert.equal(safeFileName("CON"), "_CON");
+  assert.equal(safeFileName("nul.txt"), "_nul.txt");
+  assert.equal(safeFileName("com1"), "_com1");
+  assert.equal(safeFileName("console"), "console");
+  assert.equal(safeFileName("smile. . "), "smile");
+  assert.equal(safeFileName("gnp.\u202eexe"), "gnp.exe");
+  assert.equal(safeFileName("a\u007fb\u2066c"), "abc");
   assert.deepEqual(uniqueFileNames(["happy", "Happy", "happy", "x/y"], ".png"), [
     "happy.png",
     "Happy_1.png",

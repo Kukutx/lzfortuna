@@ -29,7 +29,7 @@ export type Stamp = {
 
 const A = "/templates/stack/stamps/";
 
-export const STAGE = { w: 1110, h: 840 };
+export { STAGE } from "./stage";
 /** Stamp size on the stage. */
 export const BOX = { w: 190, h: 237 };
 

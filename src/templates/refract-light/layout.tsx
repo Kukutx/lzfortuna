@@ -1,5 +1,5 @@
-import type { TemplateModule } from "@/core/contracts";
-import { RefractLayout } from "@/components/refract/layout";
+import type { TemplateModule } from "@/extension";
+import { RefractLayout } from "@/templates/_refract/layout";
 
 const Layout: TemplateModule["Layout"] = (props) => (
   <RefractLayout {...props} style="light" />

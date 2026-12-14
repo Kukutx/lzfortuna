@@ -3,7 +3,7 @@
   "source": "https://github.com/playbeing/dinish",
   "license": "SIL Open Font License 1.1",
   "licenseFile": "public/templates/refract/fonts/DINish-OFL.txt",
-  "sourceFile": "src/components/refract/font/DINish-variable.woff2",
+  "sourceFile": "src/templates/_refract/font/DINish-variable.woff2",
   "sourceSha256": "89ccc932d2b4efda7ff5f6644195d7eb2660bba6aae50782b084428f075c1d98",
   "method": "fontTools: width axis limited to 100-125, then subset by unicode-range; all layout features, names and the slnt and wght axes kept.",
   "generator": "scripts/refract-font-subset.py",

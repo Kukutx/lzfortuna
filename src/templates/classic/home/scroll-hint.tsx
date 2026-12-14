@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { scrollToElement, scrollToPosition } from "@/lib/scroll";
+import { useClassicContent } from "../content-provider";
 
 /** How long the hero waits, unscrolled, before it suggests scrolling. */
 const IDLE_MS = 3500;
@@ -20,6 +21,7 @@ const ease = [0.22, 1, 0.36, 1] as const;
  * screen belongs to the floating controls.
  */
 export function ScrollHint({ blocked }: { blocked: boolean }) {
+  const { messages } = useClassicContent();
   const [shown, setShown] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -70,7 +72,7 @@ export function ScrollHint({ blocked }: { blocked: boolean }) {
           <span className="hero-scroll-mouse" aria-hidden>
             <span className="hero-scroll-wheel" />
           </span>
-          <span className="hero-scroll-label">Scroll to explore</span>
+          <span className="hero-scroll-label">{messages.scrollToExplore}</span>
         </motion.button>
       )}
     </AnimatePresence>
