@@ -536,17 +536,32 @@ const profile = {
         "subpaths": true
       },
       {
+        "from": "/zh/sartoria",
+        "to": "/sartoria",
+        "subpaths": true
+      },
+      {
+        "from": "/zh/prodotti",
+        "to": "/prodotti",
+        "subpaths": true
+      },
+      {
+        "from": "/en/sartoria",
+        "to": "/sartoria",
+        "subpaths": true
+      },
+      {
+        "from": "/en/prodotti",
+        "to": "/prodotti",
+        "subpaths": true
+      },
+      {
         "from": "/zh",
         "to": "/",
         "subpaths": true
       },
       {
         "from": "/en",
-        "to": "/",
-        "subpaths": true
-      },
-      {
-        "from": "/it",
         "to": "/",
         "subpaths": true
       }
