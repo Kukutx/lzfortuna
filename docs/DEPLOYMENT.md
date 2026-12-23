@@ -117,9 +117,10 @@ Firebase can also be published without a stored key, through Google's
 Set the variables `GCP_WORKLOAD_IDENTITY_PROVIDER`
 (`projects/NUMBER/locations/global/workloadIdentityPools/POOL/providers/PROVIDER`)
 and `GCP_SERVICE_ACCOUNT` (the account's address, with the same two roles);
-the key secret is then not used. Give the provider an attribute condition that
-admits only your repository and the `production` environment, and limit that
-environment to `personal`.
+the key secret and `FIREBASE_TOKEN` are then not used. Give the provider an
+attribute condition that admits only your repository and the `production`
+environment, and limit that environment's deployment branches to `personal` and
+the repository's default branch (the automatic deploy runs on the latter).
 
 A published site names the commit it was built from at `/version.txt`.
 

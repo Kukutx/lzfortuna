@@ -107,7 +107,9 @@ jobs:
           # publication guard is told the branch this checkout really is.
           BOUNDARY_TARGET: personal
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          # The Firebase CLI prefers this token to the credential file, so a
+          # leftover secret must not reach it once the keyless sign-in is on.
+          FIREBASE_TOKEN: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER == '' && secrets.FIREBASE_TOKEN || '' }}
       - name: Remove the service account key
         if: always()
         run: rm -f "$RUNNER_TEMP/firebase-service-account.json"
