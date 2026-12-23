@@ -39,6 +39,11 @@ jobs:
     # its deployment branch rule can admit only `personal` (manual runs) and the
     # default branch, whose ref workflow_run runs carry (docs/DEPLOYMENT.md).
     environment: production
+    permissions:
+      contents: read
+      # Lets this job ask GitHub for the short-lived token that Google exchanges
+      # for its own (Firebase without a stored key).
+      id-token: write
     steps:
       # Vercel publishes `personal` through its own Git integration and is
       # skipped above; anything else is a typo, not a host to try.
@@ -60,7 +65,7 @@ jobs:
       # Firebase deprecates login:ci tokens in favour of a service account key;
       # the key is written outside the checkout and removed after the deploy.
       - name: Use the Firebase service account key
-        if: vars.DEPLOY_PROVIDER == 'firebase'
+        if: vars.DEPLOY_PROVIDER == 'firebase' && vars.GCP_WORKLOAD_IDENTITY_PROVIDER == ''
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
@@ -68,6 +73,32 @@ jobs:
           key="$RUNNER_TEMP/firebase-service-account.json"
           (umask 077 && printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key")
           echo "GOOGLE_APPLICATION_CREDENTIALS=$key" >> "$GITHUB_ENV"
+      # Google Workload Identity Federation: the credential file holds no key,
+      # only where to fetch this run's GitHub token and whom to exchange it for.
+      - name: Sign in to Google Cloud without a key
+        if: vars.DEPLOY_PROVIDER == 'firebase' && vars.GCP_WORKLOAD_IDENTITY_PROVIDER != ''
+        env:
+          PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+        run: |
+          [ -n "$SERVICE_ACCOUNT" ] || { echo "::error::GCP_SERVICE_ACCOUNT is not set."; exit 1; }
+          key="$RUNNER_TEMP/firebase-service-account.json"
+          (umask 077 && jq -n --arg provider "$PROVIDER" --arg account "$SERVICE_ACCOUNT" '{
+            type: "external_account",
+            audience: "//iam.googleapis.com/\($provider)",
+            subject_token_type: "urn:ietf:params:oauth:token-type:jwt",
+            token_url: "https://sts.googleapis.com/v1/token",
+            service_account_impersonation_url: "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/\($account):generateAccessToken",
+            credential_source: {
+              url: "\(env.ACTIONS_ID_TOKEN_REQUEST_URL)&audience=\("https://iam.googleapis.com/\($provider)" | @uri)",
+              headers: { Authorization: "Bearer \(env.ACTIONS_ID_TOKEN_REQUEST_TOKEN)" },
+              format: { type: "json", subject_token_field_name: "value" }
+            }
+          }' > "$key")
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$key" >> "$GITHUB_ENV"
+      # Served as /version.txt, so anyone can see which commit is live.
+      - name: Record the revision the site is built from
+        run: git rev-parse HEAD > public/version.txt
       - name: Build and publish
         run: npm run deploy -- "$DEPLOY_PROVIDER" --apply
         env:
