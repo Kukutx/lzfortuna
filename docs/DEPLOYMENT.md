@@ -112,6 +112,18 @@ repository's settings, under Secrets and variables → Actions:
   console → IAM → Service accounts → Keys). A `FIREBASE_TOKEN` from `firebase login:ci` still works,
   but Firebase has deprecated those tokens and plans to remove them.
 
+Firebase can also be published without a stored key, through Google's
+[Workload Identity Federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines).
+Set the variables `GCP_WORKLOAD_IDENTITY_PROVIDER`
+(`projects/NUMBER/locations/global/workloadIdentityPools/POOL/providers/PROVIDER`)
+and `GCP_SERVICE_ACCOUNT` (the account's address, with the same two roles);
+the key secret and `FIREBASE_TOKEN` are then not used. Give the provider an
+attribute condition that admits only your repository and the `production`
+environment, and limit that environment's deployment branches to `personal` and
+the repository's default branch (the automatic deploy runs on the latter).
+
+A published site names the commit it was built from at `/version.txt`.
+
 Without the variable, or with `vercel`, the workflow does nothing, so forks,
 clones and sites that only Vercel serves never try to publish; any other value
 stops it with an error. A site that moves to Vercel alone deletes the variable
