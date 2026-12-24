@@ -2,10 +2,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import fsSync from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import {
   cloudflareAssetHeaders,
   firebaseConfig,
   promoteDefaultLanguage,
+  assertFlatSegmentFiles,
   removeUnpublished,
   target,
   wranglerConfig,
@@ -33,6 +36,16 @@ const profile = {
     },
   },
 };
+
+test("an export with prefetch data in folders is refused", (t) => {
+  const out = fsSync.mkdtempSync(path.join(os.tmpdir(), "export-"));
+  t.after(() => fsSync.rmSync(out, { recursive: true, force: true }));
+  fsSync.mkdirSync(path.join(out, "prodotti"));
+  fsSync.writeFileSync(path.join(out, "prodotti", "__next.$d$language.__PAGE__.txt"), "");
+  assertFlatSegmentFiles(out);
+  fsSync.mkdirSync(path.join(out, "prodotti", "__next.$d$language"));
+  assert.throws(() => assertFlatSegmentFiles(out), /flat file/);
+});
 
 test("the profile's provider is the default; another listed one can be named", () => {
   assert.equal(target(profile).provider, "vercel");
