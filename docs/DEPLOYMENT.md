@@ -89,6 +89,11 @@ adapter on Linux or macOS (CI or a Linux machine): it does not support
 Windows. Adding a host is one entry in the schema's `deployment.providers`,
 one step in `scripts/deploy.mjs` and a row here.
 
+Build the Firebase export on Linux (the GitHub Deploy workflow does): on
+Windows, Next writes the pages' prefetch data into folders instead of flat
+files and browsers get 404 for them, so the deploy script refuses such an
+export.
+
 A route handler that answers live is named `route.server.ts` (such as the
 weather): hosts that run the app serve it, and the static export
 leaves it out. Every other handler and metadata route (manifest, robots,

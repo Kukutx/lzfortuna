@@ -267,6 +267,21 @@ export function removeUnpublished(out) {
   return removed;
 }
 
+/** The browser asks for a page's prefetch data as one flat file
+ * (`x/__next.a.b.__PAGE__.txt`). Next writes folders instead where paths use
+ * backslashes (Windows), and a static host then answers 404. Judged by what the
+ * export holds, so a Next release that fixes it passes anywhere. */
+export function assertFlatSegmentFiles(out) {
+  const nested = fs
+    .readdirSync(out, { recursive: true, withFileTypes: true })
+    .find((entry) => entry.isDirectory() && entry.name.startsWith("__next."));
+  if (!nested) return;
+  const folder = path.relative(out, path.join(nested.parentPath, nested.name));
+  throw new Error(
+    `The export wrote prefetch data into a folder (${folder}) instead of one flat file, so browsers would get 404 for it. Build on Linux, or publish with the GitHub Deploy workflow. Nothing was published.`,
+  );
+}
+
 const steps = {
   cloudflare({ settings, origin }, apply) {
     if (process.platform === "win32")
@@ -306,6 +321,7 @@ const steps = {
       FOLIO_HOSTING: "firebase",
     };
     run("npm", ["run", "build"], env);
+    assertFlatSegmentFiles(path.join(root, "out"));
     removeUnpublished(path.join(root, "out"));
     promoteDefaultLanguage(path.join(root, "out"));
     const site = settings.site ?? settings.projectId;
